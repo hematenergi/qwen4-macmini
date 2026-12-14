@@ -2,7 +2,7 @@
 
 Qwen4 and Qwen3.6 as working agents on a 24 GB Apple M4 Mac mini. This repository records the tasks, graders, harness, and per-run results. We test how far Qwen3.6 and Qwen4 can go on everyday tasks when paired with explicit instructions, reliable tools, and checks that other people can repeat. The practical goal is to spend less time supervising routine work and more time on decisions that need judgment.
 
-[Latest coding results](results/coding/report.md) · [Latest research results](results/research/report.md)
+[Coding results](results/coding/report.md) · [Generation speed](results/coding/throughput.md) · [Research results](results/research/report.md)
 
 ## What the experiments show
 
@@ -14,6 +14,17 @@ Qwen4 and Qwen3.6 as working agents on a 24 GB Apple M4 Mac mini. This repositor
 | GSQ-RCO-IQ3_XXS | 6/6 in every round | 23/25 |
 
 The medium set hit its scoring ceiling. One task separates the small results from a single round, so the experiment establishes no quality winner. The owner withdrew UD-Q4_K_M after observing about 13 tokens/s in daily-work conditions on this Mac. Its three completed tasks passed and remain available as [incomplete results](results/coding/qwen4-q4-incomplete.jsonl). Haiku's OAuth expired before scoring, leaving the medium cloud baseline open. The [coding report](results/coding/report.md) links to the graded runs.
+
+### Generation speed on the 24 GB M4
+
+| Model | Generation throughput | Test |
+|---|---:|---|
+| Qwen3.6 UD-Q2_K_XL | 93.2 code, 78.3 prose, 84.3 long-prompt tok/s | Earlier workload medians, external SSD |
+| Qwen4 UD-IQ2_M | **42.3 tok/s** | Six-request mean, external SSD main file |
+| Qwen4 UD-Q4_K_M | **28.8 tok/s** | Six-request mean, internal SSD main file |
+| Qwen4 GSQ-RCO-IQ3_XXS | Unmeasured | The agent benchmark recorded task wall time |
+
+Q4_K_M also ran at about 13 tok/s in the owner's daily-use observation. The six-request Qwen4 trial used Splash 1.8.1 in High Performance mode. Its long prompts took about 35–36 seconds to reach the first token. [Per-run rates, first-token latency, and setup](results/coding/throughput.md)
 
 ### Research and source verification
 
