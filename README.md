@@ -3,14 +3,14 @@
 People were excited about Qwen4's release. We wanted to see if it could finish a job on our Mac mini while we did something else.
 
 <p align="center">
-  <img src="docs/assets/mac-mini-results.svg" width="620" alt="On a 24 GB M4 Mac mini, the OpenCode harness raised Qwen3.6 from 15 to 22 and Qwen4 UD-Q4_K_M from 20 to 24 out of 25 small synthetic tasks. Haiku 5.5 scored 25. Separate trials measured 93.2 tokens per second for Qwen3.6 on short code, 42.3 for IQ2_M, and 28.8 for Q4_K_M. Earlier repository tasks timed out and have not been retested. Web citations varied.">
+  <img src="docs/assets/mac-mini-results.svg" width="620" alt="On a 24 GB M4 Mac mini, Qwen3.6 UD-Q2_K_XL scored 49 out of 75 bare and 57 out of 75 with the harness. Qwen4 UD-IQ2_M scored 68 out of 75 bare and 67 out of 75 with the harness. Separate trials measured 93.2 tokens per second for Qwen3.6 on short code, 42.3 for IQ2_M, and 28.8 for Q4_K_M. Earlier repository tasks timed out. Web citations varied.">
 </p>
 
-- Both local models passed more small tasks after OpenCode got instructions and a guard plugin.
+- The harness helped Qwen3.6 here. It went from 49 to 57 passes out of 75. IQ2_M went from 68 to 67 and tied in the last two rounds. [Paired harness results](results/coding/harness-ab.md)
 - IQ2_M generated tokens faster than Q4_K_M. The trial used an external SSD for IQ2_M and internal storage for Q4_K_M. [Generation speed report](results/coding/throughput.md)
 - Real repository tasks timed out under the December 13 settings. Those tasks have yet to be retested.
 
-The OpenCode scores come from one round on December 13, 2026. The original benchmark notes and raw results are private. The Qwen4 score used UD-Q4_K_M, which was later dropped from the agent comparison for speed.
+Each model ran the same 25 synthetic tasks three times per condition. Timeouts count as failures. The report also records the earlier OpenCode results.
 
 ## Which model to run
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 368" role="img" aria-labelledby="title description">
   <title id="title">Local agents on a 24 GB M4 Mac mini</title>
-  <desc id="description">In one December 13 round of 25 synthetic tasks, the OpenCode harness raised Qwen3.6 from 15 to 22 and Qwen4 UD-Q4_K_M from 20 to 24. Haiku 5.5 scored 25. Separate generation trials measured 93.2 tokens per second for Qwen3.6 on short code and means of 42.3 for Qwen4 IQ2_M and 28.8 for Qwen4 Q4_K_M. Real repository trials timed out under earlier settings and have not been retested. Web citations varied between rounds.</desc>
+  <desc id="description">On a 24 GB M4 Mac mini, Qwen3.6 UD-Q2_K_XL scored 49 out of 75 bare and 57 out of 75 with the harness. Qwen4 UD-IQ2_M scored 68 out of 75 bare and 67 out of 75 with the harness. Separate trials measured 93.2 tokens per second for Qwen3.6 on short code, 42.3 for IQ2_M, and 28.8 for Q4_K_M. Earlier repository tasks timed out. Web citations varied.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #f7f4ed; }
     .title { font-size: 37px; font-weight: 750; letter-spacing: -1px; }
@@ -14,29 +14,25 @@
 
   <rect x="1" y="1" width="718" height="366" rx="18" fill="#15242c" stroke="#52616a" stroke-width="2"/>
   <text x="24" y="46" class="title">24 GB M4 Mac mini</text>
-  <text x="24" y="81" class="section">Small synthetic tasks passed out of 25</text>
+  <text x="24" y="81" class="section">Small synthetic tasks passed out of 75</text>
 
-  <!-- Each pass occupies 13 units of the 325-unit track. -->
-  <g transform="translate(0 116)">
-    <text x="24" y="0" class="label">Qwen3.6</text>
-    <rect x="235" y="-14" width="325" height="15" rx="4" fill="#384a52"/>
-    <rect x="235" y="-14" width="195" height="15" rx="4" fill="#889eaa"/>
-    <rect x="430" y="-14" width="91" height="15" rx="4" fill="#a8e6bf"/>
-    <text x="582" y="1" class="value accent">15 to 22</text>
-  </g>
-  <g transform="translate(0 148)">
-    <text x="24" y="0" class="label" style="font-size: 20px">Qwen4 UD-Q4_K_M</text>
-    <rect x="235" y="-14" width="325" height="15" rx="4" fill="#384a52"/>
-    <rect x="235" y="-14" width="260" height="15" rx="4" fill="#889eaa"/>
-    <rect x="495" y="-14" width="52" height="15" rx="4" fill="#a8e6bf"/>
-    <text x="582" y="1" class="value accent">20 to 24</text>
-  </g>
-  <g transform="translate(0 180)">
-    <text x="24" y="0" class="label">Haiku 5.5</text>
-    <rect x="235" y="-14" width="325" height="15" rx="4" fill="#f7f4ed"/>
-    <text x="582" y="1" class="value">25</text>
-  </g>
-  <text x="24" y="211" class="note">Stock OpenCode to harness · Dec 13, 2026 · One round · Private raw data</text>
+  <text x="24" y="112" class="note">Bare</text>
+  <rect x="75" y="98" width="15" height="13" rx="3" fill="#889eaa"/>
+  <text x="108" y="112" class="note">Harness</text>
+  <rect x="187" y="98" width="15" height="13" rx="3" fill="#a8e6bf"/>
+  <text x="24" y="149" class="label">Qwen3.6</text>
+  <rect x="235" y="131" width="300" height="9" rx="3" fill="#384a52"/>
+  <rect x="235" y="131" width="196" height="9" rx="3" fill="#889eaa"/>
+  <rect x="235" y="143" width="300" height="9" rx="3" fill="#384a52"/>
+  <rect x="235" y="143" width="228" height="9" rx="3" fill="#a8e6bf"/>
+  <text x="557" y="149" class="value">49 to 57</text>
+  <text x="24" y="187" class="label">Qwen4 IQ2_M</text>
+  <rect x="235" y="169" width="300" height="9" rx="3" fill="#384a52"/>
+  <rect x="235" y="169" width="272" height="9" rx="3" fill="#889eaa"/>
+  <rect x="235" y="181" width="300" height="9" rx="3" fill="#384a52"/>
+  <rect x="235" y="181" width="268" height="9" rx="3" fill="#a8e6bf"/>
+  <text x="557" y="187" class="value">68 to 67</text>
+  <text x="24" y="212" class="note">25 tasks per round · Three rounds · Timeouts count as failures</text>
 
   <path d="M24 226h672M380 244v101" stroke="#52616a"/>
   <text x="24" y="258" class="section accent">Speed trials, tokens per second</text>

@@ -24,6 +24,23 @@ The test machine used macOS 27.2.1, Splash 1.8.1, Node.js 22.22.2, little-coder 
 
 A second local client used the same Splash server during the first Qwen4 round. The runner waited for idle before each trial, but the other client could submit a request after a trial started. The benchmark resumed from the saved task after a busy-server interruption. Shared contention limits interpretation of wall-clock times and timeout differences. We paused the benchmark until the competing session finished. Five Qwen4 timeout records already existed at the pause and remain in the results.
 
+## Results
+
+| Model | Round | Bare | Harness | Difference | Timeouts, bare / harness | Median seconds, bare / harness |
+|---|---:|---:|---:|---:|---:|---:|
+| [Qwen3.6 UD-Q2_K_XL](harness-ab-qwen36.jsonl) | 1 | 17/25 | 20/25 | +3 | 0 / 0 | 20.7 / 29.9 |
+| [Qwen3.6 UD-Q2_K_XL](harness-ab-qwen36.jsonl) | 2 | 16/25 | 17/25 | +1 | 0 / 1 | 25.6 / 20.2 |
+| [Qwen3.6 UD-Q2_K_XL](harness-ab-qwen36.jsonl) | 3 | 16/25 | 20/25 | +4 | 0 / 0 | 20.9 / 31.2 |
+| [Qwen4 UD-IQ2_M](harness-ab-iq2.jsonl) | 1 | 21/25 | 20/25 | -1 | 3 / 4 | 55.3 / 90.6 |
+| [Qwen4 UD-IQ2_M](harness-ab-iq2.jsonl) | 2 | 23/25 | 23/25 | 0 | 2 / 2 | 50.5 / 66.8 |
+| [Qwen4 UD-IQ2_M](harness-ab-iq2.jsonl) | 3 | 24/25 | 24/25 | 0 | 1 / 1 | 65.3 / 63.3 |
+
+Qwen3.6 UD-Q2_K_XL scored 49 out of 75 bare and 57 out of 75 with the harness. 12 paired attempts changed from fail to pass and 4 changed from pass to fail.
+
+Qwen4 UD-IQ2_M scored 68 out of 75 bare and 67 out of 75 with the harness. Five paired attempts changed from fail to pass and six changed from pass to fail. The conditions tied in the two rounds after the competing session ended.
+
+Scores pool repeated attempts on the same 25 synthetic tasks. Median time covers agent execution and includes timed-out attempts.
+
 ## Earlier OpenCode evidence
 
 The December 13 trial used a different runtime and harness. One round of the 25 small synthetic tasks scored 15 with stock OpenCode and 22 with its harness for Qwen3.6. Qwen4 UD-Q4_K_M scored 20 and 24, respectively. Haiku 5.5 scored 25. The original benchmark notes and raw data remain private. These scores describe the OpenCode setup and provide historical context for the published-harness test.
