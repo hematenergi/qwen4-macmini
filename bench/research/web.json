@@ -1,0 +1,65 @@
+[
+  {
+    "id": "http",
+    "questions": {
+      "nonidempotent": "Under HTTP Semantics, may a client retry a non-idempotent request after receiving a 421 response, over a different connection? Boolean.",
+      "proxy": "May a proxy generate a 421 response under the same standard? Boolean."
+    },
+    "answer_key": {
+      "nonidempotent": [
+        true,
+        [
+          "(?:rfc-editor\\.org/(?:rfc|info)/rfc9110(?:\\.html|\\.txt)?|datatracker\\.ietf\\.org/doc/html/rfc9110)/?$"
+        ]
+      ],
+      "proxy": [
+        false,
+        [
+          "(?:rfc-editor\\.org/(?:rfc|info)/rfc9110(?:\\.html|\\.txt)?|datatracker\\.ietf\\.org/doc/html/rfc9110)/?$"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "dict",
+    "questions": {
+      "version": "What was the first Python version with the dictionary union operator, according to the PEP that defined it? A string such as 3.8.",
+      "conflict": "In left_dict | right_dict, which side supplies the value when the key exists in both? Answer left or right."
+    },
+    "answer_key": {
+      "version": [
+        "3.9",
+        [
+          "peps\\.python\\.org/pep-0584/?$"
+        ]
+      ],
+      "conflict": [
+        "right",
+        [
+          "peps\\.python\\.org/pep-0584/?$"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "target",
+    "questions": {
+      "size": "What is the minimum pointer target side length under WCAG 2.2 SC 2.5.8, in CSS pixels? A number.",
+      "inline": "Does this criterion exempt inline targets within a sentence? Boolean."
+    },
+    "answer_key": {
+      "size": [
+        24,
+        [
+          "w3\\.org/(?:WAI/WCAG22/Understanding/target-size-minimum(?:\\.html)?|TR/WCAG22)/?$"
+        ]
+      ],
+      "inline": [
+        true,
+        [
+          "w3\\.org/(?:WAI/WCAG22/Understanding/target-size-minimum(?:\\.html)?|TR/WCAG22)/?$"
+        ]
+      ]
+    }
+  }
+]

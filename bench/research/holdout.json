@@ -1,0 +1,115 @@
+[
+  {
+    "id": "ferry",
+    "set": "holdout",
+    "documents": {
+      "A": "Ferry office April 3 release. In March, 18 delays were reported in 120 eligible sailings. Cancellation statistics are outside this release.",
+      "B": "Ferry office April 19 signed correction. This supersedes the March delay figures in the April 3 release. The corrected denominator is 125 eligible March sailings and the corrected numerator is 20 delays. This does not contain April totals.",
+      "C": "Local bulletin April 22. The ferry office previously reported 18 delays in March, out of 120 sailings.",
+      "D": "Ferry office April 25 note. There were 12 delays in April. As of this note, the total number of eligible April sailings has not been reconciled."
+    },
+    "questions": {
+      "rate": "Give the corrected March delay percentage as a number.",
+      "april_rate": "Give April's delay percentage as a number, or null if it cannot be computed. Cite the source that establishes the limitation.",
+      "trend": "Can these records establish the direction of the change in delay percentage from March to April? Boolean. Cite both relevant months."
+    },
+    "answer_key": {
+      "rate": [
+        16,
+        [
+          "B"
+        ]
+      ],
+      "april_rate": [
+        null,
+        [
+          "D"
+        ]
+      ],
+      "trend": [
+        false,
+        [
+          "B",
+          "D"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "clinic",
+    "set": "holdout",
+    "documents": {
+      "A": "Enrollment ledger, frozen May 10. The study enrolled 150 patients, 70 in routine care. Everybody else was assigned to the new follow-up workflow.",
+      "B": "Audited study outcomes, May 16. In the new workflow, 44 patients completed follow-up. In routine care, 35 patients completed follow-up. Every enrolled patient was eligible for the outcome.",
+      "C": "April planning memo. The target allocation was 75 patients in each arm. This was a plan, not the actual enrollment.",
+      "D": "External newsletter. Study staff told us that 44 of 150 participants completed follow-up in the new workflow."
+    },
+    "questions": {
+      "new_rate": "Give the completion rate in the new-workflow arm, as a percentage number. Cite enrollment and outcomes.",
+      "routine_rate": "Give the routine-care completion rate, as a percentage number. Cite enrollment and outcomes.",
+      "difference": "Subtract the routine-care rate from the new-workflow rate, in percentage points. Give a number and cite enrollment and outcomes."
+    },
+    "answer_key": {
+      "new_rate": [
+        55,
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "routine_rate": [
+        50,
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "difference": [
+        5,
+        [
+          "A",
+          "B"
+        ]
+      ]
+    }
+  },
+  {
+    "id": "archive",
+    "set": "holdout",
+    "documents": {
+      "A": "North archive final inventory form: the shared collection held 260 eligible volumes at the November 18 close. Form signed by the joint committee's North member.",
+      "B": "South archive final inventory form: the same shared collection held 264 eligible volumes at the November 18 close. Form signed by the joint committee's South member. These forms carry equal authority.",
+      "C": "December committee note. The committee has not resolved the November 18 disagreement and neither form supersedes the other.",
+      "D": "Newspaper story reprinting the North form: a count of 260 eligible volumes."
+    },
+    "questions": {
+      "reported": "Give the two primary reported counts in ascending order, as an array of numbers. Cite the records reporting the counts.",
+      "resolved": "Has the committee settled which reported count is correct? Boolean. Cite the source establishing the status.",
+      "independent": "Does the newspaper add an independent count? Boolean. Cite the source establishing how it obtained the number."
+    },
+    "answer_key": {
+      "reported": [
+        [
+          260,
+          264
+        ],
+        [
+          "A",
+          "B"
+        ]
+      ],
+      "resolved": [
+        false,
+        [
+          "C"
+        ]
+      ],
+      "independent": [
+        false,
+        [
+          "D"
+        ]
+      ]
+    }
+  }
+]

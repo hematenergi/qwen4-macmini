@@ -1,0 +1,41 @@
+#!/bin/zsh
+# Run little-coder against the model currently loaded in Splash.
+# Restrict writes to the current project and agent state.
+set -e
+LLM=${LOCAL_AGENT_DEPS:-$HOME/.local/share/qwen4-macmini}
+NODE_COMMAND=${commands[node]:A}
+NODE=${LOCAL_AGENT_NODE_ROOT:-${NODE_COMMAND:h:h}}
+[[ -x $NODE/bin/node ]] || { print -u2 "Node not found. Set LOCAL_AGENT_NODE_ROOT."; exit 1; }
+CONF=${LOCAL_AGENT_DATA:-$HOME/.config/local-agent}
+HARNESS=${LOCAL_AGENT_HARNESS:-$LLM/harness}
+WORKSPACE=$(pwd -P)
+[[ $WORKSPACE == $HOME || $WORKSPACE == / ]] && { print -u2 "Run from a project directory other than your home directory or /."; exit 1; }
+[[ -d $LLM/little-coder && -d $HARNESS ]] || { print -u2 "The little-coder or harness directory is missing."; exit 1; }
+# Resolve canonical paths before building the sandbox profile.
+HARNESS=${HARNESS:A}
+NODE=${NODE:A}
+LLM=${LLM:A}
+CONF=${CONF:A}
+HOST_HOME=${HOME:A}
+source "$HARNESS/sandbox.zsh"
+RULE=$(build_sandbox_profile "$WORKSPACE" "$CONF" "$HOST_HOME" "$NODE" "$LLM" "$HARNESS") || {
+  print -u2 "Invalid workspace or configuration path for the sandbox."
+  exit 1
+}
+# Load the domain policy before enabling built-in browser tools.
+"$NODE/bin/node" --input-type=module -e '
+  import { pathToFileURL } from "node:url";
+  try { await import(pathToFileURL(process.argv[1] + "/settings.mjs").href); }
+  catch (err) { console.error("Could not load harness settings: " + err.message); process.exitCode = 1; }
+' "$HARNESS"
+for f in "$CONF/agent" "$CONF/agent/settings.json" "$CONF/agent/extensions"; do
+  [[ ! -L $f ]] || { print -u2 "Agent configuration paths must not be symlinks."; exit 1; }
+done
+mkdir -p "$CONF/home" "$CONF/tmp" "$CONF/agent"
+MID=$("$NODE/bin/node" "$HARNESS/model-splash.mjs" "$CONF/models.json")
+ENTRY="$LLM/little-coder/node_modules/little-coder/bin/little-coder.mjs"
+PRELOAD=$("$NODE/bin/node" --input-type=module -e 'import {pathToFileURL} from "node:url"; console.log(pathToFileURL(process.argv[1]).href)' "$HARNESS/launcher-options.mjs")
+exec env -i PATH="$NODE/bin:$PATH" HOME=$CONF/home TMPDIR=$CONF/tmp TERM="$TERM" LANG=en_US.UTF-8 \
+  LOCAL_AGENT_MEMORY=$CONF/memory PI_CODING_AGENT_DIR=$CONF/agent LITTLE_CODER_MODELS_FILE=$CONF/models.json PI_SKIP_VERSION_CHECK=1 PI_OFFLINE=1 PLAYWRIGHT_BROWSERS_PATH=$LLM/browsers \
+  LOCAL_AGENT_RUST_COPY="${LOCAL_AGENT_RUST_COPY:-1}" LOCAL_AGENT_DEPS=$LLM LOCAL_AGENT_ENTRY=$ENTRY NODE_OPTIONS="--import=$PRELOAD" \
+  sandbox-exec -p "$RULE" "$NODE/bin/node" "$ENTRY" --no-update-check --model "splash-local/$MID" "$@"
