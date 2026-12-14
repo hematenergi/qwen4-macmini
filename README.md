@@ -1,14 +1,16 @@
 # qwen4-macmini
 
-How much work can you leave to a Mac mini without watching it?
+People were excited about Qwen4's release. We wanted to see if it could finish a job on our Mac mini while we did something else.
 
-![On a 24 GB M4 Mac mini, the OpenCode harness raised Qwen3.6 from 15 to 22 and Qwen4 UD-Q4_K_M from 20 to 24 out of 25 small synthetic tasks. Haiku 5.5 scored 25. Qwen3.6 generated 93.2 tokens per second on short code in a separate trial. Qwen4 averaged 42.3 for IQ2_M and 28.8 for Q4_K_M in its decoding trial. Earlier real-repository tasks timed out and have not been retested. Web citations varied.](docs/assets/mac-mini-results.svg)
+<p align="center">
+  <img src="docs/assets/mac-mini-results.svg" width="620" alt="On a 24 GB M4 Mac mini, the OpenCode harness raised Qwen3.6 from 15 to 22 and Qwen4 UD-Q4_K_M from 20 to 24 out of 25 small synthetic tasks. Haiku 5.5 scored 25. Separate trials measured 93.2 tokens per second for Qwen3.6 on short code, 42.3 for IQ2_M, and 28.8 for Q4_K_M. Earlier repository tasks timed out and have not been retested. Web citations varied.">
+</p>
 
 - Both local models passed more small tasks after OpenCode got instructions and a guard plugin.
 - IQ2_M generated tokens faster than Q4_K_M. The trial used an external SSD for IQ2_M and internal storage for Q4_K_M. [Generation speed report](results/coding/throughput.md)
 - Real repository tasks timed out under the December 13 settings. Those tasks have yet to be retested.
 
-The OpenCode scores come from one round on December 13, 2026, documented in the research notebook's `docs/TEMUAN.md`. The raw files for that round are private. The Qwen4 score used UD-Q4_K_M, which was later dropped from the agent comparison for speed.
+The OpenCode scores come from one round on December 13, 2026. The original benchmark notes and raw results are private. The Qwen4 score used UD-Q4_K_M, which was later dropped from the agent comparison for speed.
 
 ## Which model to run
 
@@ -16,21 +18,26 @@ Use Qwen3.6 for small jobs you can grade. Try IQ2_M for coding tasks with tests 
 
 IQ2_M and GSQ both passed every medium task in all three rounds. On the small tasks, IQ2_M passed 24 out of 25 and GSQ passed 23. That single round leaves the accuracy ranking open. GSQ was faster on medium tasks, and IQ2_M was faster on small tasks. [Coding scores and setup](results/coding/report.md)
 
-![Median task time including tools. On medium tasks, IQ2_M took 129.1 seconds and GSQ took 113.7. On small tasks, IQ2_M took 56.0 seconds and GSQ took 65.7.](docs/assets/qwen4-task-times.svg)
+<p align="center">
+  <img src="docs/assets/qwen4-task-times.svg" width="620" alt="Median task time including tools. On medium tasks, IQ2_M took 129.1 seconds and GSQ took 113.7. On small tasks, IQ2_M took 56.0 seconds and GSQ took 65.7.">
+</p>
 
 GSQ was removed after the comparison. IQ2_M still uses the shared n-gram table.
 
 ## What happens after an edit?
 
-Splash runs the model on the Mac. Pi manages the conversation and tool calls. little-coder adds coding tools to Pi. The launcher checks edited files for syntax errors and asks for any missing files you requested.
+The system prompt sets the working rules for the agent. The launcher adds [the harness rules](harness/AGENTS.md) and any project `AGENTS.md` or `CLAUDE.md`. Those rules ask the agent to track requested files, test changes, and report what it checked.
+
+The harness checks syntax after edits and reminds the agent if a requested file is missing. The agent can also call `check_project` to run registered tests, linters, or type checks.
 
 ```mermaid
 flowchart LR
-    A[Agent edits or drafts a reply] --> B[Harness checks syntax and files]
-    B -->|Error or missing file| A
+    P[System prompt] --> A[Agent]
+    A --> H[Harness checks]
+    H -->|Diagnostics or reminder| A
 ```
 
-Syntax checks catch a broken edit. Project tests and type checks can catch failures that parse cleanly. [Setup and checks](docs/INSTALL.md)
+Splash runs the model locally. little-coder adds coding tools to Pi, the agent that manages the conversation and tool calls. [Setup and checks](docs/INSTALL.md)
 
 ## Where the citations went wrong
 

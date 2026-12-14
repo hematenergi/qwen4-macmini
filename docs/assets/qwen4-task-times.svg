@@ -1,34 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 318" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 224" role="img" aria-labelledby="title description">
   <title id="title">Qwen4 task times by quant</title>
   <desc id="description">Median seconds per task including tools. On medium tasks, UD-IQ2_M took 129.1 seconds and GSQ-RCO-IQ3_XXS took 113.7. On small tasks, UD-IQ2_M took 56.0 seconds and GSQ-RCO-IQ3_XXS took 65.7.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #f7f4ed; }
-    .title { font-size: 28px; font-weight: 740; }
-    .label { font-size: 21px; font-weight: 640; }
-    .value { font-size: 22px; font-weight: 730; font-variant-numeric: tabular-nums; }
-    .note { font-size: 19px; fill: #cbd4d9; }
+    .title { font-size: 26px; font-weight: 740; }
+    .label { font-size: 22px; font-weight: 640; }
+    .value { font-size: 23px; font-weight: 730; font-variant-numeric: tabular-nums; }
+    .note { font-size: 21px; fill: #cbd4d9; }
   </style>
 
-  <rect x="1" y="1" width="718" height="316" rx="22" fill="#15242c" stroke="#52616a" stroke-width="2"/>
-  <text x="32" y="48" class="title">How long each Qwen4 task took</text>
-  <text x="32" y="79" class="note">Median seconds per task, including tool calls</text>
+  <rect x="1" y="1" width="718" height="222" rx="18" fill="#15242c" stroke="#52616a" stroke-width="2"/>
+  <text x="24" y="38" class="title">Qwen4 task time</text>
+  <text x="240" y="38" class="note">Median seconds, including tools</text>
 
-  <rect x="32" y="104" width="14" height="14" rx="3" fill="#a8e6bf"/>
-  <text x="54" y="117" class="note">UD-IQ2_M</text>
-  <rect x="177" y="104" width="14" height="14" rx="3" fill="#ffc483"/>
-  <text x="199" y="117" class="note">GSQ-RCO-IQ3_XXS</text>
+  <rect x="24" y="53" width="14" height="14" rx="3" fill="#a8e6bf"/>
+  <text x="45" y="67" class="note">UD-IQ2_M</text>
+  <rect x="173" y="53" width="14" height="14" rx="3" fill="#ffc483"/>
+  <text x="194" y="67" class="note">GSQ-RCO-IQ3_XXS</text>
 
   <!-- Bars start at zero and use the same scale of three units per second. -->
-  <text x="32" y="171" class="label">Medium tasks</text>
-  <rect x="195" y="148" width="387.3" height="16" rx="4" fill="#a8e6bf"/>
-  <rect x="195" y="180" width="341.1" height="16" rx="4" fill="#ffc483"/>
-  <text x="596" y="164" class="value">129.1</text>
-  <text x="550" y="196" class="value">113.7</text>
+  <text x="24" y="112" class="label">Medium tasks</text>
+  <rect x="195" y="88" width="387.3" height="15" rx="4" fill="#a8e6bf"/>
+  <rect x="195" y="115" width="341.1" height="15" rx="4" fill="#ffc483"/>
+  <text x="596" y="103" class="value">129.1</text>
+  <text x="550" y="130" class="value">113.7</text>
 
-  <path d="M32 215h656" stroke="#52616a"/>
-  <text x="32" y="256" class="label">Small tasks</text>
-  <rect x="195" y="233" width="168" height="16" rx="4" fill="#a8e6bf"/>
-  <rect x="195" y="265" width="197.1" height="16" rx="4" fill="#ffc483"/>
-  <text x="377" y="249" class="value">56.0</text>
-  <text x="406" y="281" class="value">65.7</text>
+  <path d="M24 145h672" stroke="#52616a"/>
+  <text x="24" y="179" class="label">Small tasks</text>
+  <rect x="195" y="155" width="168" height="15" rx="4" fill="#a8e6bf"/>
+  <rect x="195" y="182" width="197.1" height="15" rx="4" fill="#ffc483"/>
+  <text x="377" y="170" class="value">56.0</text>
+  <text x="406" y="197" class="value">65.7</text>
 </svg>
