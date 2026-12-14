@@ -45,8 +45,24 @@ IQ2_M matched GPT-6.2 Sol twice when both got the evidence up front. On the open
 
 IQ2_M cited all three official pages on new topics when the prompt supplied their URLs. It finished sooner when the prompt also supplied excerpts. The trial leaves open how often IQ2_M can find the right source on its own. [Citation transfer pilot](results/research/transfer-report.md)
 
+## Three landing pages for a fictional product
+
+On December 14, we tried three briefs for KantongKu, a fictional cash book for small food stalls. The models wrote the pages in Indonesian. A separate agent wrote the briefs and deployed the pages.
+
+| Qwen3.6 with a plain brief | Qwen3.6 with a brief and a standard skill | Qwen4 with a flagship brief |
+| :---: | :---: | :---: |
+| <img src="docs/assets/kantongku-plain.jpg" width="200" alt="Fictional KantongKu landing page with a centered headline and green sign-up button."> | <img src="docs/assets/kantongku-skill.jpg" width="200" alt="Fictional KantongKu landing page with a sample daily profit card."> | <img src="docs/assets/kantongku-flagship.jpg" width="200" alt="Fictional KantongKu landing page with a cash book showing three attempts to reconcile sales."> |
+| 7,316 bytes of HTML | 11,237 bytes of HTML | 17,080 bytes of HTML |
+
+The third run changed both the model and the brief, so the trial does not show which model is better. Nobody reviewed the pages blind.
+
 ## Try it on your Mac
 
 Follow the [macOS setup guide](docs/INSTALL.md). To check the fixtures and graders first, run the validation commands before loading a model.
 
 [MIT license](LICENSE)
+
+## Made by
+
+- [Utopy](https://utopy.net) is a one-person company.
+- [Gandeng](https://gandeng.biz.id) manages websites for businesses in Indonesia.
