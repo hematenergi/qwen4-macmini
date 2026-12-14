@@ -21,6 +21,7 @@ BENCH = Path(__file__).parent
 MODELS = {
     'iq2': 'unsloth/Qwen4-35B-A3B-GGUF:UD-IQ2_M',
     'q4': 'unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M',
+    'qwen36': 'unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q2_K_XL',
 }
 SUITES = {'small': SMALL + SMALL_HOLDOUT, 'medium': MEDIUM}
 ROUNDS = {'small': 1, 'medium': 3}
@@ -91,12 +92,15 @@ def run_command(cmd, work, env, prompt, timeout):
             return None, out, err, round(time.monotonic() - start, 2)
 
 
-def model_local(model, harness, folder, work, prompt):
+def model_local(model, harness, folder, work, prompt, condition=None):
     wait_for_splash(model)
     env = dict(os.environ, LOCAL_AGENT_HARNESS=str(harness), LOCAL_AGENT_DATA=str(folder / 'data'))
     cmd = [str(ROOT / 'bin/local-agent'), '-e', str(harness / 'quant-telemetry.mjs'),
-           '--mode', 'json', '--no-session', '-p', prompt]
-    code, out, err, dt = run_command(cmd, work, env, '', 2100)
+           '--mode', 'json', '--no-session']
+    if condition:
+        env['LOCAL_AGENT_HARNESS_DISABLED'] = '1' if condition == 'bare' else '0'
+        cmd += ['--thinking', 'medium']
+    code, out, err, dt = run_command(cmd + ['-p', prompt], work, env, '', 180 if condition else 2100)
     answer, error, telemetry = parse_local(out, err, code)
     return answer, dt, error, telemetry
 
@@ -132,6 +136,58 @@ def parse_local(out, err, code):
     elif not responses:
         error = 'no model response'
     return answer, error, telemetry
+
+
+def task_prompt(task, local):
+    prompt = ('This task is synthetic. Use the provided workspace and installed tools. '
+              'Use the web only when the task asks for it. Do not install packages.\n\n' + task['prompt'])
+    if local:
+        prompt += ('\n\nThe initial workspace contents follow. '
+                   'The grader checks edge cases after the run. Run project tests '
+                   'when the task asks for them. Save the requested output and summarize briefly.\n'
+                   + json.dumps(task['files'], ensure_ascii=False, indent=2))
+    return prompt
+
+
+def compare_harness(mode, round_number):
+    model = MODELS[mode]
+    results = ROOT / 'results/coding' / f'harness-ab-{mode}.jsonl'
+    history = [json.loads(line) for line in results.read_text().splitlines()] if results.exists() else []
+    completed = {(r['round'], r['task'], r['condition']) for r in history}
+    if len(completed) != len(history) or any(r['model'] != model or r['protocol'] != 1 for r in history):
+        raise RuntimeError('Run history differs from the current model or protocol.')
+    with tempfile.TemporaryDirectory(prefix='.benchmark-', dir=BENCH) as temp:
+        folder = Path(temp)
+        harness = shutil.copytree(ROOT / 'harness', folder / 'harness',
+                                  ignore=shutil.ignore_patterns('.rust-toolchain'))
+        (harness / 'quant-telemetry.mjs').write_text(PROBE)
+        for index, task in enumerate(SUITES['small']):
+            order = ('bare', 'harness') if (round_number + index) % 2 else ('harness', 'bare')
+            for position, condition in enumerate(order, start=1):
+                key = (round_number, task['id'], condition)
+                if key in completed:
+                    continue
+                with tempfile.TemporaryDirectory(prefix='case-', dir=folder) as tmp_case:
+                    case = Path(tmp_case)
+                    work = case / 'work'
+                    setup(task, work)
+                    answer, elapsed, error, telemetry = model_local(
+                        model, harness, case, work, task_prompt(task, local=True), condition)
+                    if error and error != 'timeout':
+                        raise RuntimeError(f'Infrastructure error at {task["id"]} ({condition}): {error}')
+                    status = 'timeout' if error else 'graded'
+                    try:
+                        ok = not error and task['check'](work, answer)[0]
+                    except subprocess.TimeoutExpired:
+                        ok, status = False, 'grader-timeout'
+                    record = dict(protocol=1, model=model, round=round_number, task=task['id'],
+                                  condition=condition, position=position, ok=ok, status=status,
+                                  seconds=elapsed, **telemetry)
+                line = json.dumps(record)
+                with results.open('a') as stream:
+                    print(line, file=stream)
+                print(line, flush=True)
+    return 0
 
 
 def haiku(work, prompt):
@@ -170,7 +226,15 @@ def main():
     parser.add_argument('--task', help='Run a single task, for example a pilot.')
     parser.add_argument('--suite', choices=SUITES, help='Select one task suite.')
     parser.add_argument('--model-id', help='Exact Splash model ID for the GSQ variant.')
+    parser.add_argument('--harness-round', type=int, choices=range(1, 4),
+                        help='Run one paired round of the small-suite harness experiment.')
     args = parser.parse_args()
+    if args.harness_round:
+        if args.mode not in ('qwen36', 'iq2') or any((args.rounds, args.task, args.suite, args.model_id)):
+            parser.error('--harness-round takes only the qwen36 or iq2 model.')
+        return compare_harness(args.mode, args.harness_round)
+    if args.mode == 'qwen36':
+        parser.error('qwen36 requires --harness-round.')
     if args.mode == 'validate':
         validate()
         return 0
@@ -214,16 +278,11 @@ def main():
                 case = Path(tmp_case)
                 work = case / 'work'
                 setup(task, work)
-                prompt = ('This task is synthetic. Use the provided workspace and installed tools. '
-                          'Use the web only when the task asks for it. Do not install packages.\n\n' + task['prompt'])
+                prompt = task_prompt(task, local=args.mode != 'haiku')
                 if args.mode == 'haiku':
                     answer, dt, error = haiku(work, prompt)
                     telemetry = {}
                 else:
-                    prompt += ('\n\nThe initial workspace contents follow. '
-                               'The grader checks edge cases after the run. Run project tests '
-                               'when the task asks for them. Save the requested output and summarize briefly.\n'
-                               + json.dumps(task['files'], ensure_ascii=False, indent=2))
                     answer, dt, error, telemetry = model_local(model, harness, case, work, prompt)
                 ok, detail = (None, error) if error else task['check'](work, answer)
                 r = dict(model=model, suite=suite, round=round, task=task['id'], ok=ok, seconds=dt,

@@ -11,6 +11,7 @@ const EXTENSIONS = [
 export function launcherOptions(cwd) {
   const options = ['--no-skills', '--no-context-files', '--exclude-tools',
     process.env.LITTLE_CODER_SUBAGENT === '1' ? 'websearch,webfetch,dispatch' : 'websearch,webfetch'];
+  if (process.env.LOCAL_AGENT_HARNESS_DISABLED === '1') return options;
   for (const name of EXTENSIONS) options.push('-e', join(HARNESS, name + '.mjs'));
   const skills = join(HARNESS, 'skills');
   for (const folder of readdirSync(skills).sort()) {

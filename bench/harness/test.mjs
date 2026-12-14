@@ -339,17 +339,23 @@ test('Child processes inherit launcher options and tool exclusions', (t) => {
   const preload = pathToFileURL(join(ROOT, 'harness/launcher-options.mjs')).href;
   writeFileSync(instructions, '# Project rules');
   writeFileSync(cli, 'console.log(JSON.stringify(process.argv.slice(2)))');
-  const run = (child) => {
+  const run = (child, disabled = '0') => {
     const result = spawnSync(process.execPath, [cli, '-p', 'prompt'], {
       cwd: folder, encoding: 'utf8',
       env: { ...process.env, NODE_OPTIONS: '--import=' + preload, LOCAL_AGENT_ENTRY: cli,
-        LOCAL_AGENT_DISPATCH_PARENT: String(process.pid), LITTLE_CODER_SUBAGENT: child },
+        LOCAL_AGENT_DISPATCH_PARENT: String(process.pid), LITTLE_CODER_SUBAGENT: child,
+        LOCAL_AGENT_HARNESS_DISABLED: disabled },
     });
     assert.equal(result.status, 0, result.stderr);
     const argv = JSON.parse(result.stdout);
     assert.deepEqual(argv.slice(-2), ['-p', 'prompt']);
     assert(argv.includes('--no-context-files'));
     assert(argv.includes('--no-skills'));
+    if (disabled === '1') {
+      assert.deepEqual(argv.slice(0, -2),
+        ['--no-skills', '--no-context-files', '--exclude-tools', 'websearch,webfetch']);
+      return;
+    }
     assert(argv.includes(instructions));
     for (const name of ['browser.mjs', 'shell-domain.mjs', 'AGENTS.md']) {
       assert(argv.includes(join(ROOT, 'harness', name)), name);
@@ -358,6 +364,7 @@ test('Child processes inherit launcher options and tool exclusions', (t) => {
   };
   assert.equal(run('0'), 'websearch,webfetch');
   assert.equal(run('1'), 'websearch,webfetch,dispatch');
+  run('0', '1');
 
   const pi = fakePi();
   proteksi(pi);
