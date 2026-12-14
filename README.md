@@ -4,7 +4,7 @@ The local harness lifted Qwen3.6 from **15/25 to 22/25** and Qwen4 from **20/25 
 
 The goal is agent work you can trust without watching every step. We run Qwen3.6 and Qwen4 on a 24 GB Apple M4 Mac mini and publish synthetic tasks, graders, and run results. **Real repository tasks still timed out.** The scores below measure work on bounded tasks with explicit checks.
 
-[Coding results](results/coding/report.md) · [Research results](results/research/report.md)
+[Coding results](results/coding/report.md) · [Research baseline](results/research/report.md) · [Citation transfer pilot](results/research/transfer-report.md)
 
 ## What the experiments show
 
@@ -50,7 +50,7 @@ Splash serves the model locally. Pi is the command-line agent runtime that manag
 | Open focused source excerpts and ask for claim-by-claim citation checks. | A page is opened but the answer cites a source that does not support the claim. |
 | Keep dispatched agents inside the same workspace and prevent nested dispatch. | A delegated task leaves the intended scope or spawns further agents. |
 
-The next experiment moves to new topics and runs the same questions with and without supplied source excerpts. It will score acquisition, interpretation, and citation separately and record what the trace shows.
+The [citation transfer pilot](results/research/transfer-report.md) moves to new topics and runs the same questions with and without supplied source excerpts. It scores acquisition, interpretation, and citation separately. The next experiment is to repeat the matched test on a new set with the research skill enabled and disabled to measure its contribution.
 
 The quantization comparison used the default local thinking setting. The runner captured `reasoning_effort: medium` and a 16,384-token output limit across 629 requests, with no observed length stops. The repo, harness workspace, and both retained variants' main weights were on an **external USB SSD**. Their shared auxiliary table lived on internal storage. No storage A/B was run. [Setup, elapsed times, and protocol](results/coding/report.md)
 
@@ -90,7 +90,14 @@ python3 -B bench/research/run.py qwen4 --set holdout --skill --thinking off --ro
 python3 -B bench/research/run.py qwen4 --set web --skill --thinking off --rounds 2
 ```
 
-The coding and research baseline results used the original task contracts and harness tools. Repeating the commands above with the English release generates new measurements. Use `runs/` for local reruns and `results/` for published measurements.
+The coding and research baseline results used the original task contracts and harness tools. Repeating the commands above with the English release generates new measurements. To reproduce the English citation pilot, select the corresponding local model in Splash before each command.
+
+```bash
+python3 -B bench/research/run.py qwen36 --set transfer --skill --thinking off --rounds 1
+python3 -B bench/research/run.py qwen4 --set transfer --skill --thinking off --rounds 1
+```
+
+Use `runs/` for local reruns and `results/` for published measurements.
 
 This project uses [Fragment](https://hematenergi.github.io/fragment/) to keep research handoffs verifiable.
 

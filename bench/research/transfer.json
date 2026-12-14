@@ -1,0 +1,32 @@
+[
+  {
+    "id": "survey_units",
+    "questions": {
+      "distance_m": "A fictional route measures exactly two cable lengths. Using the exact international-foot metric equivalent in NIST's revised U.S. survey-foot conversion table, how many meters long is the route? Return a JSON number."
+    },
+    "source": "https://www.nist.gov/pml/us-surveyfoot/revised-unit-conversion-factors",
+    "excerpt": "International foot metric equivalent (exact) | U.S. survey foot metric equivalent (approximate)\ncable’s length | length | 720 ft = 120 fathoms | 219.456 m | 219.456 438 913 m",
+    "passage": "cable’s length length 720 ft = 120 fathoms 219.456 m 219.456 438 913 m",
+    "answer_key": {"distance_m": [438.912, ["nist\\.gov/pml/us-surveyfoot/revised-unit-conversion-factors"]]}
+  },
+  {
+    "id": "record_playback",
+    "questions": {
+      "rotations": "A fictional planetarium plays a replica Voyager Golden Record for exactly 90 seconds at the rotation period described on NASA's Golden Record Cover page. How many full rotations does it make? Return a JSON integer."
+    },
+    "source": "https://science.nasa.gov/mission/voyager/golden-record-cover/",
+    "excerpt": "the correct time of one rotation of the record, 3.6 seconds",
+    "passage": "time of one rotation of the record, 3.6 seconds",
+    "answer_key": {"rotations": [25, ["science\\.nasa\\.gov/mission/voyager/golden-record-cover"]]}
+  },
+  {
+    "id": "lake_mapping",
+    "questions": {
+      "depth_m": "A fictional sample point on the Crater Lake bathymetry map has a bottom elevation of exactly 1600 meters above sea level. Using the survey conversion described on the National Park Service's Crater Lake bathymetry page, how many meters below the survey lake surface is the point? Return a JSON number."
+    },
+    "source": "https://www.nps.gov/crla/learn/nature/bathymetry.htm",
+    "excerpt": "The bathymetry data was converted from water depths to elevations using a lake level of 1882.6 m above sea level",
+    "passage": "lake level of 1882.6 m above sea level",
+    "answer_key": {"depth_m": [282.6, ["nps\\.gov/crla/learn/nature/bathymetry\\.htm"]]}
+  }
+]
