@@ -7,9 +7,9 @@
 | [UD-IQ2_M](qwen4-iq2.jsonl) | 6/6 | 6/6 | 6/6 | 24/25 | 0 |
 | [GSQ-RCO-IQ3_XXS](qwen4-gsq.jsonl) | 6/6 | 6/6 | 6/6 | 23/25 | 0 |
 
-The medium set hit its ceiling for both variants. Both missed the small task `versi`, and GSQ also missed `durasi`. One small-task difference from one round provides too little evidence for a quality ranking.
+The medium set hit its ceiling for both variants. Both missed the small task `version`, and GSQ also missed `duration`. One small-task difference from one round provides too little evidence for a quality ranking.
 
-The checkout's `lokal-plus` used its default thinking level. The captured requests reported `reasoning_effort: medium` and a 16,384-token output limit on all 629 requests from the two retained variants. The runner recorded model messages ending with `stopReason: length`. None occurred in these runs.
+The historical launcher used its default thinking level. The captured requests reported `reasoning_effort: medium` and a 16,384-token output limit on all 629 requests from the two retained variants. The runner recorded model messages ending with `stopReason: length`. None occurred in these runs.
 
 The JSONL field names and task IDs were translated for publication. The original prompts and harness differ from this release. No published score was recomputed with the English fixtures.
 
@@ -17,7 +17,7 @@ The JSONL field names and task IDs were translated for publication. The original
 
 The repo and harness workspace were on the external USB SSD. Both retained variants' main weight files were on that SSD, and their shared auxiliary table resolved to internal storage. The storage setup was observed. No internal-versus-external A/B was run.
 
-Median elapsed time per medium task was 129.1 seconds for UD-IQ2_M and 113.7 seconds for GSQ. For small tasks the medians were 56.0 and 65.7 seconds, respectively. These are task wall times, including tool use.
+Median elapsed time per medium task was 129.1 seconds for UD-IQ2_M and 113.7 seconds for GSQ. For small tasks the medians were 56.0 and 65.7 seconds, respectively. These wall times include tool calls. The [decoding trials](throughput.md) report generation throughput and first-token latency separately.
 
 ## Installed file sizes
 
