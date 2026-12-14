@@ -18,4 +18,12 @@ python3 -B bench/agent/compare-quants.py iq2 --harness-round 1
 python3 -B bench/agent/compare-quants.py qwen36 --harness-round 1
 ```
 
-OpenCode's December 13 measurements use a separate protocol. This test measures the difference made by the rules and tools that ship in this repository.
+## Run notes
+
+The test machine used macOS 27.2.1, Splash 1.8.1, Node.js 22.22.2, little-coder 1.20.0, and Pi 0.83.0. Splash was set to one concurrent request.
+
+A second local client used the same Splash server during the first Qwen4 round. The runner waited for idle before each trial, but the other client could submit a request after a trial started. The benchmark resumed from the saved task after a busy-server interruption. Shared contention limits interpretation of wall-clock times and timeout differences. We paused the benchmark until the competing session finished. Five Qwen4 timeout records already existed at the pause and remain in the results.
+
+## Earlier OpenCode evidence
+
+The December 13 trial used a different runtime and harness. One round of the 25 small synthetic tasks scored 15 with stock OpenCode and 22 with its harness for Qwen3.6. Qwen4 UD-Q4_K_M scored 20 and 24, respectively. Haiku 5.5 scored 25. The original benchmark notes and raw data remain private. These scores describe the OpenCode setup and provide historical context for the published-harness test.
