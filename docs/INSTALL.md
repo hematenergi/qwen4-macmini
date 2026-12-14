@@ -51,4 +51,31 @@ node --input-type=module -e 'import { copyRust } from "./bench/harness/compiler-
 
 Run `node --test bench/harness/test.mjs` to test without Splash. The suite uses the installed little-coder and Chromium, loopback HTTP fixtures, and temporary workspaces. The compiler cases require an available TypeScript runtime, Rust stable toolchain, and Go.
 
-Use `verify-research` for source-backed comparisons. See the [research results](../results/research/report.md) and the runner commands in the [README](../README.md).
+## Reproduce the benchmarks
+
+These checks exercise the fixtures and graders without requesting a model.
+
+```bash
+node --test bench/harness/test.mjs
+python3 -B bench/agent/compare-quants.py validate
+python3 -B bench/research/test_grader.py
+zsh -n bin/local-agent
+```
+
+For coding, select Qwen4 UD-IQ2_M in Splash. Each task receives a clean workspace.
+
+```bash
+python3 -B bench/agent/compare-quants.py iq2 --suite medium --rounds 3
+python3 -B bench/agent/compare-quants.py iq2 --suite small --rounds 1
+```
+
+For source-backed comparisons, use the research runner with the `verify-research` skill. Select the matching model in Splash and check that the server is idle before switching.
+
+```bash
+python3 -B bench/research/run.py qwen4 --set holdout --skill --thinking off --rounds 2
+python3 -B bench/research/run.py qwen4 --set web --skill --thinking off --rounds 2
+python3 -B bench/research/run.py qwen36 --set transfer --skill --thinking off --rounds 1
+python3 -B bench/research/run.py qwen4 --set transfer --skill --thinking off --rounds 1
+```
+
+The optional GPT-6.2 Sol baseline uses the Codex CLI with synthetic inputs. The [coding](../results/coding/report.md) and [research baseline](../results/research/report.md) used the original prompts and tools. Running them with the English release produces new measurements. The [citation transfer pilot](../results/research/transfer-report.md) used the English harness. Local reruns are written under `runs/`.
