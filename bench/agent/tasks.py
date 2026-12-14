@@ -209,7 +209,7 @@ task('price-table', 'instructions',
      {'prices.csv': 'product,cost\n' + ''.join(f'{p},{m}\n' for p, m in PRODUCTS)}, check_prices,
      lambda d: wr(d, 'prices.md', '| Product | Price |\n|---|---|\n' + ''.join(f'| {p} | {format_price(h)} |\n' for h, p in SELLING_PRICES)) or 'complete')
 
-# ---------- 4. writing (syarat dicek otomatis, rasa dinilai Dany secara buta) ----------
+# ---------- 4. writing (automated requirement checks and blind style review) ----------
 def writing(name, maximum, required=(), forbidden=(), lines=None, per_line=None):
     def check(d, t):
         s = rd(d, name).strip()

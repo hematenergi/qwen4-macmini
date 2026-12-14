@@ -1,8 +1,10 @@
 # qwen4-macmini
 
-Qwen4 and Qwen3.6 as working agents on a 24 GB Apple M4 Mac mini. This repository records the tasks, graders, harness, and per-run results. We test how far Qwen3.6 and Qwen4 can go on everyday tasks when paired with explicit instructions, reliable tools, and checks that other people can repeat. The practical goal is to spend less time supervising routine work and more time on decisions that need judgment.
+The local harness lifted Qwen3.6 from **15/25 to 22/25** and Qwen4 from **20/25 to 24/25** on small synthetic tasks in OpenCode. Haiku 5.5 scored **25/25**. These scores come from one round on December 13, 2026, under the earlier protocol documented in the research notebook's `docs/TEMUAN.md`.
 
-[Latest coding results](results/coding/report.md) · [Latest research results](results/research/report.md)
+The goal is agent work you can trust without watching every step. We run Qwen3.6 and Qwen4 on a 24 GB Apple M4 Mac mini and publish synthetic tasks, graders, and run results. **Real repository tasks still timed out.** The scores below measure work on bounded tasks with explicit checks.
+
+[Coding results](results/coding/report.md) · [Research results](results/research/report.md)
 
 ## What the experiments show
 
@@ -13,37 +15,42 @@ Qwen4 and Qwen3.6 as working agents on a 24 GB Apple M4 Mac mini. This repositor
 | UD-IQ2_M | 6/6 in every round | 24/25 |
 | GSQ-RCO-IQ3_XXS | 6/6 in every round | 23/25 |
 
-The medium set hit its scoring ceiling. One task separates the small results from a single round, so the experiment establishes no quality winner. The owner withdrew UD-Q4_K_M after observing about 13 tokens/s in daily-work conditions on this Mac. Its three completed tasks passed and remain available as [incomplete results](results/coding/qwen4-q4-incomplete.jsonl). Haiku's OAuth expired before scoring, leaving the medium cloud baseline open. The [coding report](results/coding/report.md) links to the graded runs.
+Both variants reached the medium set's scoring ceiling. The small set separated them by one task in a single round. UD-Q4_K_M was too slow for routine use on this Mac at about 13 tokens/s. It passed the three tasks it completed before the run ended. Haiku's medium coding run ended before scoring. See the [coding report](results/coding/report.md) and [incomplete UD-Q4_K_M results](results/coding/qwen4-q4-incomplete.jsonl).
 
 ### Research and source verification
 
 | Setup | Fictional evidence packet | Public-source exercise |
 |---|---:|---:|
-| Sol medium | 9/9, 9/9 | 6/6, 6/6 |
+| GPT-6.2 Sol (medium reasoning) | 9/9, 9/9 | 6/6, 6/6 |
 | Qwen4 UD-IQ2_M with research skill | 9/9, 9/9 | 6/6, 4/6 |
 | Qwen3.6 UD-Q2_K_XL with research skill | 8/9, 9/9 | 4/6, 4/6 |
 
-Each column shows two rounds. The local research runs used thinking off. Qwen4 matched Sol on both rounds of the fictional packet with evidence already supplied. Neither local model consistently matched Sol on web research. All local web claim values were correct. Missed web points came from HTTP citations, while Qwen3.6's 8/9 reflected a wrong value in a packet that supplied the relevant records.
+Each column shows two rounds. The local research runs used thinking off. Qwen4 matched GPT-6.2 Sol in both supplied-evidence rounds. Only GPT-6.2 Sol received full credit in both web rounds. All local web claim values matched the answer key. The citation misses were on the claims about HTTP. Qwen3.6's 8/9 on the fictional packet came from one incorrect value.
 
 The grader records values, primary citations, and observed source openings separately. An opening shows a tool event. Whether the relevant passage reached the model remains uncertain. The repeated web rounds used the same three topics. [Claim records and timings](results/research/report.md)
 
 ## Daily model choices
 
-Use Qwen3.6 for routine local work and keep **Qwen4 UD-IQ2_M** as the usual step up. This is a workflow recommendation based on the tested tasks.
-
-| Model | When to use it |
+| Model | Tested use |
 |---|---|
-| Qwen3.6 UD-Q2_K_XL | Inspect a repo, read logs, summarize diffs, and make small edits with a clear local check. |
-| Qwen4 UD-IQ2_M | Compare supplied documents or tackle a bounded coding task with a grader. This is the Qwen4 variant used in the research comparison. |
-| Qwen4 GSQ-RCO-IQ3_XXS | Consider it for batches of checkable coding tasks. Its median medium-task time was 114 seconds versus 129 for IQ2_M, with the same scores. Its median small-task time was 66 seconds versus 56 for IQ2_M. |
-| Sonnet | Review designs and patches, challenge assumptions, and weigh cross-module implementation trade-offs. |
-| Sol | Verify consequential claims against primary sources and use voice to work through architecture decisions. |
+| Qwen3.6 UD-Q2_K_XL | Start with small tasks that have an independent grader. The earlier OpenCode harness run passed 22/25. |
+| Qwen4 UD-IQ2_M | Use for bounded coding with a grader or comparison of supplied documents. The coding and research results above cover both uses. |
 
-Use one local model at a time. After two failures on the same check, hand off the evidence, the latest result, and the outstanding question. Sonnet's review role and Sol's voice role reflect workflow preference. The study compared Sol medium on research tasks and did not evaluate Sonnet or voice.
+GSQ was removed after the coding comparison. UD-IQ2_M still uses the shared n-gram table.
 
 ## What ran on the Mac
 
-`local-agent` connects Splash to little-coder and Pi. The harness returns syntax diagnostics after edits, runs an explicit set of project checks, supports focused web excerpts, and constrains subagent dispatch. The installed revision was smoke-tested through the live launcher. The subsequent English prompt translation was checked in the repo after the model runs.
+Splash serves the model locally. Pi is the command-line agent runtime that manages the model conversation and tool calls. little-coder wraps Pi with extensions for local coding models. The `local-agent` launcher connects that stack to Splash and loads this repo's checks.
+
+| Harness check | Failure it addresses |
+|---|---|
+| Check syntax after edits and return diagnostics. | An edit leaves Python, JavaScript, TypeScript, or JSON that fails to parse. |
+| Look for requested output files and remind the agent when one is missing. | The final response claims a deliverable exists but the workspace lacks it. |
+| Run registered project checks and prompt for a check after unchecked edits. | A syntactically valid change breaks tests, type checking, linting, or the build. |
+| Open focused source excerpts and ask for claim-by-claim citation checks. | A page is opened but the answer cites a source that does not support the claim. |
+| Keep dispatched agents inside the same workspace and prevent nested dispatch. | A delegated task leaves the intended scope or spawns further agents. |
+
+The next experiment moves to new topics and runs the same questions with and without supplied source excerpts. It will score acquisition, interpretation, and citation separately and record what the trace shows.
 
 The quantization comparison used the default local thinking setting. The runner captured `reasoning_effort: medium` and a 16,384-token output limit across 629 requests, with no observed length stops. The repo, harness workspace, and both retained variants' main weights were on an **external USB SSD**. Their shared auxiliary table lived on internal storage. No storage A/B was run. [Setup, elapsed times, and protocol](results/coding/report.md)
 
@@ -76,14 +83,14 @@ python3 -B bench/agent/compare-quants.py iq2 --suite medium --rounds 3
 python3 -B bench/agent/compare-quants.py iq2 --suite small --rounds 1
 ```
 
-For a new research run, select the matching local model in Splash. The optional Sol baseline uses the Codex CLI with synthetic inputs. Check that the server is idle before switching models.
+For a new research run, select the matching local model in Splash. The optional GPT-6.2 Sol baseline uses the Codex CLI with synthetic inputs. Check that the server is idle before switching models.
 
 ```bash
 python3 -B bench/research/run.py qwen4 --set holdout --skill --thinking off --rounds 2
 python3 -B bench/research/run.py qwen4 --set web --skill --thinking off --rounds 2
 ```
 
-The published results are from the December 14 experiments. The public runner uses translated task contracts and renamed harness tools. Repeating the commands above generates a new measurement. Use `runs/` to inspect local reruns and `results/` for the historical evidence.
+The coding and research baseline results used the original task contracts and harness tools. Repeating the commands above with the English release generates new measurements. Use `runs/` for local reruns and `results/` for published measurements.
 
 This project uses [Fragment](https://hematenergi.github.io/fragment/) to keep research handoffs verifiable.
 
