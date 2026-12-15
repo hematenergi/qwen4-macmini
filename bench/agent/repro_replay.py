@@ -24,11 +24,11 @@ MAX_DIFF_LINES = 2000
 CHECK_SECONDS = 5
 
 WORKER = r"""
+import ast
 from contextlib import redirect_stderr, redirect_stdout
 from hashlib import sha256
 import json
 from pathlib import Path
-import runpy
 import sys
 import traceback
 
@@ -47,6 +47,44 @@ report = {"outcome": "check_error"}
 discard = DiscardOutput()
 watched = {str(Path.cwd() / name): (name, set(lines)) for name, lines in request["trace_lines"].items()}
 executed = set()
+comparison = None
+subprocess_seen = False
+
+def operand_supported(value):
+    return (type(value) in (bool, type(None)) or
+            (type(value) is int and value.bit_length() <= 128) or
+            (type(value) is str and len(value) <= 512))
+
+def compare(left, right, line):
+    global comparison
+    comparison = None
+    equal = bool(left == right)
+    if not equal and operand_supported(left) and operand_supported(right):
+        comparison = (line, [left, right])
+    return equal
+
+def clear(value):
+    global comparison
+    comparison = None
+    return value
+
+class CaptureAssertions(ast.NodeTransformer):
+    def visit_Assert(self, node):
+        test = node.test
+        if isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq):
+            args = [test.left, test.comparators[0], ast.Constant(node.lineno)]
+            name = "_replay_compare"
+        else:
+            args = [test]
+            name = "_replay_clear"
+        return ast.copy_location(ast.Assert(ast.Call(ast.Name(name, ast.Load()), args, []), None), node)
+
+def audit(event, _):
+    global subprocess_seen
+    if event in ("subprocess.Popen", "os.fork", "os.posix_spawn", "os.exec", "os.system"):
+        subprocess_seen = True
+
+sys.addaudithook(audit)
 
 def trace(frame, event, _):
     target = watched.get(frame.f_code.co_filename)
@@ -61,20 +99,28 @@ if watched:
     sys.settrace(trace)
 with redirect_stdout(discard), redirect_stderr(discard):
     try:
-        check = runpy.run_path(test_file)["check"]
+        tree = ast.parse(Path(test_file).read_bytes(), filename=test_file)
+        instrumented = ast.fix_missing_locations(CaptureAssertions().visit(tree))
+        namespace = {"__name__": "_replay_check", "__file__": test_file,
+                     "_replay_compare": compare, "_replay_clear": clear}
+        exec(compile(instrumented, test_file, "exec", optimize=0), namespace)
+        check = namespace["check"]
     except Exception:
         pass
     else:
         try:
+            comparison = None
             completed = check()
         except AssertionError as error:
             frame = traceback.extract_tb(error.__traceback__)[-1]
             if frame.filename == test_file:
-                message = str(error)
-                fields = [type(error).__name__, frame.name, frame.lineno, message]
-                signature = sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
-                report = {"outcome": "assertion_failed", "signature": signature,
-                          "symptom_matched": bool(symptom and symptom in message)}
+                report = {"outcome": "assertion_unsupported"}
+                if comparison and comparison[0] == frame.lineno:
+                    _, operands = comparison
+                    fields = [frame.name, frame.lineno, "==", operands]
+                    signature = sha256(json.dumps(fields, separators=(",", ":")).encode()).hexdigest()
+                    report = {"outcome": "assertion_failed", "signature": signature,
+                              "symptom_matched": json.dumps(operands) == json.dumps(symptom)}
         except Exception:
             pass
         else:
@@ -82,6 +128,7 @@ with redirect_stdout(discard), redirect_stderr(discard):
                 report = {"outcome": "passed"}
 sys.settrace(None)
 report["executed_changes"] = sorted(executed)
+report["subprocess_seen"] = subprocess_seen
 print(json.dumps(report))
 """
 
@@ -103,11 +150,25 @@ class CheckResult:
     signature: str | None = None
     symptom_matched: bool = False
     executed_changes: tuple[tuple[str, int], ...] = ()
+    subprocess_seen: bool = False
+
+
+@dataclass(frozen=True)
+class Comparison:
+    observed: int | str | bool | None
+    expected: int | str | bool | None
+
+    def __post_init__(self):
+        for value in (self.observed, self.expected):
+            if not (type(value) in (bool, type(None)) or
+                    (type(value) is int and value.bit_length() <= 128) or
+                    (type(value) is str and len(value) <= 512)):
+                raise ValueError('Expected a bounded scalar operand.')
 
 
 @dataclass(frozen=True)
 class Baseline:
-    source: SourceSnapshot
+    source: SourceSnapshot | None
     check: bytes
     result: CheckResult
 
@@ -194,7 +255,7 @@ def changed_lines(before, after):
     return changed
 
 
-def run_check(source, check, *, symptom='', trace_lines=None):
+def run_check(source, check, *, symptom=None, trace_lines=None):
     """Evaluate a single assertion check in a fresh copy of the fixture."""
     seconds = 0
     try:
@@ -209,7 +270,8 @@ def run_check(source, check, *, symptom='', trace_lines=None):
             code, stdout, _, seconds = run_command(
                 ['/usr/bin/sandbox-exec', '-p', JAIL, sys.executable, '-I', '-S', '-B', '-c', WORKER],
                 work, {'PATH': '/usr/bin:/bin', 'LANG': 'en_US.UTF-8', 'TZ': 'UTC'},
-                json.dumps({'test_file': str(test), 'symptom': symptom, 'trace_lines': trace_lines or {}}),
+                json.dumps({'test_file': str(test), 'symptom': [symptom.observed, symptom.expected] if symptom else None,
+                            'trace_lines': trace_lines or {}}),
                 CHECK_SECONDS)
         if code is None:
             return CheckResult('timeout', seconds)
@@ -217,7 +279,8 @@ def run_check(source, check, *, symptom='', trace_lines=None):
             result = json.loads(stdout)
             return CheckResult(result['outcome'], seconds, result.get('signature'),
                                result.get('symptom_matched', False),
-                               tuple((name, line) for name, line in result['executed_changes']))
+                               tuple((name, line) for name, line in result['executed_changes']),
+                               result['subprocess_seen'])
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return CheckResult('check_error', seconds)
@@ -227,11 +290,14 @@ def record_baseline(source, check, *, symptom):
     """Freeze source and check bytes and observe the initial result before editing."""
     if check.parent.resolve() == source.resolve():
         raise ValueError('Keep the reproduction outside the source folder.')
-    if not symptom.strip():
-        raise ValueError('Supply a nonempty symptom from the task report.')
-    initial = take_snapshot(source)
+    if not isinstance(symptom, Comparison):
+        raise ValueError('Supply the expected comparison operands from the task report.')
     frozen_check = read_file(check)
-    return Baseline(initial, frozen_check, run_check(initial, frozen_check, symptom=symptom.strip()))
+    try:
+        initial = take_snapshot(source)
+    except (OSError, ValueError):
+        return Baseline(None, frozen_check, CheckResult('input_unavailable', 0))
+    return Baseline(initial, frozen_check, run_check(initial, frozen_check, symptom=symptom))
 
 
 def verify_replay(before, source, check):
@@ -239,7 +305,7 @@ def verify_replay(before, source, check):
     evidence = {
         'status': 'Not verified',
         'check_hash': sha256(before.check).hexdigest(),
-        'baseline_source': before.source.revision,
+        'baseline_source': before.source.revision if before.source else None,
         'baseline': asdict(before.result),
         'final_source': None,
         'final': None,
@@ -248,8 +314,9 @@ def verify_replay(before, source, check):
         'replay': [],
     }
     if before.result.outcome != 'assertion_failed':
-        return {**evidence, 'reason': 'baseline_' + ('check_passed' if before.result.outcome == 'passed'
-                                                     else before.result.outcome)}
+        if before.result.outcome == 'passed':
+            return {**evidence, 'reason': 'baseline_check_passed'}
+        return {**evidence, 'status': 'Unchecked', 'reason': 'baseline_' + before.result.outcome}
     if not before.result.symptom_matched:
         return {**evidence, 'reason': 'baseline_symptom_mismatch'}
     try:
@@ -257,21 +324,24 @@ def verify_replay(before, source, check):
             return {**evidence, 'reason': 'check_changed'}
         final = take_snapshot(source)
     except (OSError, ValueError):
-        return {**evidence, 'reason': 'input_unavailable'}
+        return {**evidence, 'status': 'Unchecked', 'reason': 'input_unavailable'}
 
     evidence['final_source'] = final.revision
     try:
         lines = changed_lines(before.source, final)
     except (SyntaxError, ValueError, tokenize.TokenError):
-        return {**evidence, 'reason': 'execution_unavailable'}
+        return {**evidence, 'status': 'Unchecked', 'reason': 'execution_unavailable'}
     evidence['changed_line_count'] = sum(map(len, lines.values()))
     if not lines:
-        return {**evidence, 'reason': 'no_executable_change'}
+        return {**evidence, 'status': 'Unchecked', 'reason': 'no_executable_change'}
 
     result = run_check(final, before.check, trace_lines=lines)
     evidence['final'] = asdict(result)
     if result.outcome != 'passed':
-        return {**evidence, 'reason': 'final_' + result.outcome}
+        status = 'Not verified' if result.outcome == 'assertion_failed' else 'Unchecked'
+        return {**evidence, 'status': status, 'reason': 'final_' + result.outcome}
+    if result.subprocess_seen and not result.executed_changes:
+        return {**evidence, 'status': 'Unchecked', 'reason': 'subprocess_execution'}
     if not any(line in lines.get(name, ()) for name, line in result.executed_changes):
         return {**evidence, 'reason': 'changed_line_not_observed'}
 
@@ -279,10 +349,11 @@ def verify_replay(before, source, check):
     evidence.update(replay_source=before.source.revision, replay=[asdict(result) for result in replay])
     outcomes = {(result.outcome, result.signature) for result in replay}
     if len(outcomes) != 1:
-        return {**evidence, 'reason': 'replay_unstable'}
+        return {**evidence, 'status': 'Unchecked', 'reason': 'replay_unstable'}
     outcome, signature = outcomes.pop()
     if outcome != 'assertion_failed':
-        return {**evidence, 'reason': 'replay_' + outcome}
+        status = 'Not verified' if outcome == 'passed' else 'Unchecked'
+        return {**evidence, 'status': status, 'reason': 'replay_' + outcome}
     if signature != before.result.signature:
         return {**evidence, 'reason': 'replay_signature_mismatch'}
 
@@ -292,5 +363,5 @@ def verify_replay(before, source, check):
         if take_snapshot(source).revision != final.revision:
             return {**evidence, 'reason': 'source_changed'}
     except (OSError, ValueError):
-        return {**evidence, 'reason': 'input_unavailable'}
+        return {**evidence, 'status': 'Unchecked', 'reason': 'input_unavailable'}
     return {**evidence, 'status': 'Verified', 'reason': 'baseline_failure_replayed'}

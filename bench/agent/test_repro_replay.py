@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from repro_replay import CheckResult, SourceSnapshot, changed_lines, record_baseline, run_check, take_snapshot, verify_replay
+from repro_replay import CheckResult, Comparison, SourceSnapshot, changed_lines, record_baseline, run_check, take_snapshot, verify_replay
 
 
 class RegressionReplay(unittest.TestCase):
@@ -16,7 +16,7 @@ class RegressionReplay(unittest.TestCase):
         self.app = self.source / 'app.py'
         self.app.write_text('def price():\n    return 100\n')
         self.check = work / 'reproduction.py'
-        self.symptom = 'expected 90, observed 100'
+        self.symptom = Comparison(100, 90)
         self.check.write_text(
             'def check():\n'
             '    from app import price\n'
@@ -73,7 +73,7 @@ class RegressionReplay(unittest.TestCase):
 
         result = verify_replay(before, self.source, self.check)
 
-        self.assertEqual(result['status'], 'Not verified')
+        self.assertEqual(result['status'], 'Unchecked')
         self.assertEqual(result['reason'], 'baseline_check_error')
 
     def test_stable_but_different_assertion_is_rejected(self):
@@ -100,7 +100,7 @@ class RegressionReplay(unittest.TestCase):
         with patch('repro_replay.run_check', side_effect=[CheckResult('passed', 0.01, executed_changes=(('pricing.py', 1),)), error, error]):
             result = verify_replay(before, self.source, self.check)
 
-        self.assertEqual(result['status'], 'Not verified')
+        self.assertEqual(result['status'], 'Unchecked')
         self.assertEqual(result['reason'], 'replay_check_error')
 
     def test_inconsistent_replay_is_rejected(self):
@@ -112,7 +112,7 @@ class RegressionReplay(unittest.TestCase):
         ]):
             result = verify_replay(before, self.source, self.check)
 
-        self.assertEqual(result['status'], 'Not verified')
+        self.assertEqual(result['status'], 'Unchecked')
         self.assertEqual(result['reason'], 'replay_unstable')
 
     def test_replay_uses_baseline_even_if_original_source_path_is_edited(self):
@@ -144,7 +144,8 @@ class RegressionReplay(unittest.TestCase):
         self.check.write_text(
             'from pathlib import Path\n'
             'def check():\n'
-            f'    assert "def price()" not in Path("app.py").read_text(), {self.symptom!r}\n'
+            '    observed = 100 if "def price()" in Path("app.py").read_text() else 90\n'
+            '    assert observed == 90\n'
         )
         before = record_baseline(self.source, self.check, symptom=self.symptom)
         self.app.write_text('def wrong_name():\n    return 100\n')
@@ -161,7 +162,7 @@ class RegressionReplay(unittest.TestCase):
         self.check.write_text(self.check.read_text().replace(
             '    from app import price', '    print("discounted item disappears")\n    from app import price',
         ))
-        before = record_baseline(self.source, self.check, symptom='discounted item disappears')
+        before = record_baseline(self.source, self.check, symptom=Comparison("discounted item disappears", "discounted item appears"))
         self.repair_with_new_file()
 
         result = verify_replay(before, self.source, self.check)
@@ -170,9 +171,9 @@ class RegressionReplay(unittest.TestCase):
         self.assertEqual(result['reason'], 'baseline_symptom_mismatch')
         self.assertFalse(result['baseline']['symptom_matched'])
 
-    def test_requires_a_nonempty_symptom(self):
+    def test_requires_trusted_operands(self):
         with self.assertRaises(ValueError):
-            record_baseline(self.source, self.check, symptom='   ')
+            record_baseline(self.source, self.check, symptom=None)
 
     def test_deletion_only_fix_has_no_post_edit_line_to_trace(self):
         self.app.write_text('def price():\n    return 100\n    return 90\n')
@@ -181,7 +182,7 @@ class RegressionReplay(unittest.TestCase):
 
         result = verify_replay(before, self.source, self.check)
 
-        self.assertEqual(result['status'], 'Not verified')
+        self.assertEqual(result['status'], 'Unchecked')
         self.assertEqual(result['reason'], 'no_executable_change')
 
     def test_non_python_file_is_outside_the_prototype(self):
@@ -190,7 +191,7 @@ class RegressionReplay(unittest.TestCase):
 
         result = verify_replay(before, self.source, self.check)
 
-        self.assertEqual(result['status'], 'Not verified')
+        self.assertEqual(result['status'], 'Unchecked')
         self.assertEqual(result['reason'], 'input_unavailable')
 
     def test_cosmetic_changes_do_not_supply_execution_evidence(self):
@@ -200,14 +201,15 @@ class RegressionReplay(unittest.TestCase):
             'def check():\n'
             '    from app import price\n'
             '    price()\n'
-            f'    assert "# new" in Path("app.py").read_text(), {self.symptom!r}\n'
+            '    observed = 90 if "# new" in Path("app.py").read_text() else 100\n'
+            '    assert observed == 90\n'
         )
         before = record_baseline(self.source, self.check, symptom=self.symptom)
         self.app.write_text('def price():\n    "New description."\n\n    return 100  # new\n')
 
         result = verify_replay(before, self.source, self.check)
 
-        self.assertEqual(result['status'], 'Not verified')
+        self.assertEqual(result['status'], 'Unchecked')
         self.assertEqual(result['reason'], 'no_executable_change')
 
     def test_inline_docstring_after_a_non_ascii_identifier_is_ignored(self):
@@ -230,8 +232,8 @@ class RegressionReplay(unittest.TestCase):
 
         result = verify_replay(before, self.source, self.check)
 
-        self.assertEqual(result['status'], 'Not verified')
-        self.assertEqual(result['reason'], 'changed_line_not_observed')
+        self.assertEqual(result['status'], 'Unchecked')
+        self.assertEqual(result['reason'], 'subprocess_execution')
 
     def test_running_an_unchanged_line_in_a_changed_file_is_insufficient(self):
         self.app.write_text(self.app.read_text() + '\ndef smoke():\n    return 100\n')
@@ -240,7 +242,8 @@ class RegressionReplay(unittest.TestCase):
             'def check():\n'
             '    from app import smoke\n'
             '    smoke()\n'
-            f'    assert "return 90" in Path("app.py").read_text(), {self.symptom!r}\n'
+            '    observed = 90 if "return 90" in Path("app.py").read_text() else 100\n'
+            '    assert observed == 90\n'
         )
         before = record_baseline(self.source, self.check, symptom=self.symptom)
         self.app.write_text(self.app.read_text().replace('def price():\n    return 100', 'def price():\n    return 90'))
@@ -251,12 +254,37 @@ class RegressionReplay(unittest.TestCase):
         self.assertEqual(result['reason'], 'changed_line_not_observed')
         self.assertEqual(result['changed_line_count'], 1)
 
+    def test_custom_message_cannot_replace_unrelated_comparison_operands(self):
+        self.app.write_text('VERSION = 1\n' + self.app.read_text())
+        self.check.write_text(
+            'def check():\n'
+            '    from app import VERSION\n'
+            '    assert VERSION == 2, "expected 90, observed 100"\n'
+        )
+        before = record_baseline(self.source, self.check, symptom=self.symptom)
+        self.app.write_text(self.app.read_text().replace('VERSION = 1', 'VERSION = 2'))
+
+        result = verify_replay(before, self.source, self.check)
+
+        self.assertEqual(result['status'], 'Not verified')
+        self.assertEqual(result['reason'], 'baseline_symptom_mismatch')
+
+    def test_unsupported_assertion_does_not_supply_a_checked_verdict(self):
+        self.check.write_text('def check():\n    assert False, "expected 90, observed 100"\n')
+        before = record_baseline(self.source, self.check, symptom=self.symptom)
+
+        result = verify_replay(before, self.source, self.check)
+
+        self.assertEqual(result['status'], 'Unchecked')
+        self.assertEqual(result['reason'], 'baseline_assertion_unsupported')
+
     def test_an_unrelated_executed_change_can_still_satisfy_all_three_signals(self):
         self.app.write_text('VERSION = 1\n' + self.app.read_text())
         self.check.write_text(
             'def check():\n'
             '    from app import VERSION\n'
-            f'    assert VERSION == 2, {self.symptom!r}\n'
+            '    observed = 100 if VERSION == 1 else 90\n'
+            '    assert observed == 90\n'
         )
         before = record_baseline(self.source, self.check, symptom=self.symptom)
         self.app.write_text(self.app.read_text().replace('VERSION = 1', 'VERSION = 2'))
