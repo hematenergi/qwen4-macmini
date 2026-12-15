@@ -34,3 +34,5 @@ The macOS sandbox leaves outbound network access open. The shell guard checks re
 With the [launcher dependencies installed](../docs/INSTALL.md), run `node --test bench/harness/test.mjs bench/harness/*.test.mjs` from the repository root. Set `LOCAL_AGENT_DEPS` if the dependencies are outside the default location.
 
 The [paired skill check](../results/research/skill-pairs.md) compares the original and expanded instructions for four skills on local Qwen3.6.
+
+The [verified bugfix pilot](../results/coding/verified-bugfix.md) runs the same acceptance check before and after a repair. Its separate runner issues a verdict for the exact source revision it checked.
