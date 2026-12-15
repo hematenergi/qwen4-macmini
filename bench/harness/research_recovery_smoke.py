@@ -31,13 +31,13 @@ STEPS = {
 
 
 @contextmanager
-def server(seen):
+def server(seen, fixture=FIXTURE):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             seen.append(self.path)
-            code, body = FIXTURE.get(self.path, (404, 'Unknown fixture path'))
+            code, body, *media_types = fixture.get(self.path, (404, 'Unknown fixture path'))
             self.send_response(code)
-            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Content-Type', media_types[0] if media_types else 'text/plain')
             self.end_headers()
             self.wfile.write(body.encode())
 
