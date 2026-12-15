@@ -6,6 +6,7 @@ export const HARNESS = fileURLToPath(new URL('.', import.meta.url));
 const EXTENSIONS = [
   'required-files', 'exa-search', 'open-page', 'browser', 'capture-page',
   'inspect-elements', 'memory', 'mcp', 'hooks', 'shell-domain', 'project-check', 'edit-cycle', 'code-navigation',
+  'research-recovery',
 ];
 
 export function launcherOptions(cwd) {

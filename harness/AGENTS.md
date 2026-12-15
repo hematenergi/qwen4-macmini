@@ -23,5 +23,6 @@
 - `dispatch` delegates within the same working directory, domain rules, and sandbox. A child cannot delegate again.
 - For HTTP headers, run `curl -I` with a literal URL. Use `open_page` to read the body or follow permitted redirects.
 - Use `verify-research` for research or source-backed claim verification.
+- If the web research guard stops acquisition, answer from the evidence already available and state what remains unverified.
 - `outline_code` lists declarations in one file and `find_definition` finds declaration names. Use `read` to verify each result at the reported file and line.
 - Use `check_project` for npm test/lint/typecheck/build, local tsc, pytest, cargo check/test, or go test/vet. Choose a check suited to the changed files and report the outcome. Automatic syntax checks report errors immediately after `write` or `edit`.

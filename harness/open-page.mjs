@@ -50,6 +50,7 @@ export default function (pi) {
   pi.registerTool({
     name: 'open_page',
     label: 'Open Page',
+    executionMode: 'sequential',
     description: 'Read one web page as text. Use search for excerpts around a literal term, or offset to continue reading a long page.',
     parameters: { type: 'object', properties: { url: { type: 'string' }, search: { type: 'string', description: 'Case-insensitive literal phrase of up to 100 characters' }, offset: { type: 'integer', description: 'Starting character offset, default 0' } }, required: ['url'] },
     async execute(_id, p, signal) {

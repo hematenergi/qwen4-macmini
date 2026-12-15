@@ -43,6 +43,7 @@ export const search = createSearch();
 export default function (pi) {
   pi.registerTool({
     name: 'search_web',
+    executionMode: 'sequential',
     label: 'Search Web',
     description: 'Search the web for uncertain or changing facts, including API and library behavior. Keep project code out of queries.',
     parameters: { type: 'object', properties: { query: { type: 'string', description: 'Search query' } }, required: ['query'] },

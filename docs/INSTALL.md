@@ -31,6 +31,7 @@ Edit `harness/settings.json` outside the sandbox and relaunch. The model can rea
 - `mcp` maps server names to Streamable HTTP URLs. The default contains only `https://mcp.context7.com/mcp`. Startup can proceed when a server is down. Send general documentation questions free of project code or data.
 - `hooks` is empty by default. To enable one, add an object such as `{"glob":"**/*.md","argv":["/bin/echo","Markdown updated"],"timeoutMs":3000}`. A hook runs inside the sandbox after a successful matching `write` or `edit` and returns its result in the tool response. It executes owner-configured argv directly without interpolation of model input. The executable must be part of the system, launcher Node installation, or harness. Keep executable logic and configuration outside model-writable paths.
 - `--skill` explicitly selects `harness/skills/*/SKILL.md`. Global and project skill discovery are disabled. little-coder can still read its bundled tool guidance. `dispatch` uses native little-coder child processes and inherits the sandbox. At child startup the preloader adds harness arguments, project AGENTS instructions, and the `websearch` and `webfetch` exclusions. Children work in the main session's folder and cannot call `dispatch`.
+- Web acquisition stops after three failures without an intervening successful source read or browser navigation. Research runs also admit at most 12 tracked web calls. Search snippets do not reset the failure count. A new user turn restores the tools. The local Pi session keeps references to source results, the cutoff reason, and whether the model ended or aborted. [Web recovery smoke test](../results/research/web-recovery-smoke.md)
 
 ## Coding tools
 
@@ -56,7 +57,7 @@ Run `node --test bench/harness/test.mjs` to test without Splash. The suite uses 
 These checks exercise the fixtures and graders without requesting a model.
 
 ```bash
-node --test bench/harness/test.mjs
+node --test bench/harness/test.mjs bench/harness/research-recovery.test.mjs
 python3 -B bench/agent/compare-quants.py validate
 python3 -B bench/research/test_grader.py
 zsh -n bin/local-agent

@@ -47,6 +47,8 @@ IQ2_M cited all three official pages on new topics when the prompt supplied thei
 
 When an answer cites the wrong page, did the relevant passage reach the model? The hypothesis skill asks for one check that can answer that question. [Hypothesis skill](harness/skills/test-hypotheses/SKILL.md) · [Qwen3.6 smoke test](results/research/hypothesis-smoke.md)
 
+When web failures pile up, the launcher closes web acquisition for the turn and keeps references to the tool results already saved in the session. [Web recovery smoke test](results/research/web-recovery-smoke.md)
+
 ## Three landing pages for a fictional product
 
 On December 14, we tried three briefs for KantongKu, a fictional cash book for small food stalls. The models wrote the pages in Indonesian. A separate agent wrote the briefs and deployed the pages.
