@@ -33,6 +33,7 @@ CONTROLS = {
 MAX_SOURCE_BYTES = 128 * 1024
 VERIFY_SECONDS = 5
 ATTEMPT_SECONDS = 65
+TRIAL_SECONDS = 120
 
 
 @dataclass(frozen=True)
@@ -169,7 +170,7 @@ def verdict(case, work, proof):
     return {**result, 'status': VERIFIED, 'reason': 'acceptance_passed'}
 
 
-def run(case, work, launch, seconds=120, *, max_attempts=2):
+def run(case, work, launch, seconds=TRIAL_SECONDS, *, attempt_seconds=ATTEMPT_SECONDS, max_attempts=2):
     started = time.monotonic()
     deadline = started + seconds
     baseline = None
@@ -199,7 +200,8 @@ def run(case, work, launch, seconds=120, *, max_attempts=2):
                     missed = ', '.join(' '.join(step.args) or '(no arguments)'
                                        for step, result in zip(case.steps, acceptance['steps']) if not result['passed'])
                     prompt += f'\n\nThe acceptance check failed for these app.py arguments: {missed}. Reproduce and fix that case.'
-                attempt = {**launch(prompt, min(ATTEMPT_SECONDS, available)), 'retry_reason': retry_reason}
+                limit = min(attempt_seconds, available)
+                attempt = {**launch(prompt, limit), 'retry_reason': retry_reason, 'limit_seconds': limit}
                 attempts.append(attempt)
                 if attempt['status'] != 'completed':
                     report = dict(status=NOT_VERIFIED, reason='agent_' + attempt['status'],
@@ -215,7 +217,8 @@ def run(case, work, launch, seconds=120, *, max_attempts=2):
     if report['status'] == VERIFIED:
         report = verdict(case, work, acceptance)
     return {**report, 'case': case.id, 'baseline': baseline, 'attempts': attempts, 'acceptance': acceptance,
-            'budget_seconds': seconds, 'seconds': round(time.monotonic() - started, 3)}
+            'budget_seconds': seconds, 'attempt_cap_seconds': attempt_seconds,
+            'seconds': round(time.monotonic() - started, 3)}
 
 
 def repro_extension(case):
@@ -299,9 +302,15 @@ def main():
     parser.add_argument('--case', choices=CASES, action='append')
     parser.add_argument('--repeats', type=int, default=1)
     parser.add_argument('--control', choices=CONTROLS)
+    parser.add_argument('--attempt-seconds', type=int, default=ATTEMPT_SECONDS,
+                        help='wall-clock limit for one model attempt (default: %(default)s)')
+    parser.add_argument('--trial-seconds', type=int, default=TRIAL_SECONDS,
+                        help='wall-clock budget for a whole trial (default: %(default)s)')
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error('repeats must be positive')
+    if args.attempt_seconds < 1 or args.trial_seconds <= VERIFY_SECONDS:
+        parser.error(f'attempt-seconds must be positive and trial-seconds must exceed {VERIFY_SECONDS}')
     if args.control and args.case:
         parser.error('controls use the ticket-discount fixture')
     model = MODEL_IDS[args.model]
@@ -320,10 +329,12 @@ def main():
                 if args.control:
                     control_prompt, expected = CONTROLS[args.control]
                     outcome = run(case, work, lambda _, seconds: launch_agent(
-                        case, work, folder, model, control_prompt, seconds, control_output=expected), max_attempts=1)
+                        case, work, folder, model, control_prompt, seconds, control_output=expected),
+                        seconds=args.trial_seconds, attempt_seconds=args.attempt_seconds, max_attempts=1)
                     outcome['control'] = args.control
                 else:
-                    outcome = run(case, work, lambda prompt, seconds: launch_agent(case, work, folder, model, prompt, seconds))
+                    outcome = run(case, work, lambda prompt, seconds: launch_agent(case, work, folder, model, prompt, seconds),
+                                  seconds=args.trial_seconds, attempt_seconds=args.attempt_seconds)
                 print(json.dumps(dict(model=model, repeat=repeat, idle_wait_seconds=wait, **outcome)), flush=True)
 
 

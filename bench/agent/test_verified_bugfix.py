@@ -78,6 +78,16 @@ class BugfixContract(unittest.TestCase):
         self.assertEqual(result['status'], 'Not verified')
         agent.assert_called_once()
 
+    def test_attempt_cap_is_applied_and_recorded(self):
+        for budget, options, expected in ((120, {}, 65), (300, {'attempt_seconds': 180}, 180)):
+            with self.subTest(budget=budget):
+                agent = Mock(return_value={'status': 'timeout'})
+                result = run(self.case, self.work, agent, seconds=budget, **options)
+                self.assertEqual(agent.call_args.args[1], expected)
+                self.assertEqual(result['attempts'][0]['limit_seconds'], expected)
+                self.assertEqual(result['attempt_cap_seconds'], expected)
+                self.assertEqual(result['budget_seconds'], budget)
+
     def test_changed_workspace_shape_drops_proof(self):
         self.fix()
         proof = verify(self.case, self.work, seconds=10)

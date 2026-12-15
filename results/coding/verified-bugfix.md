@@ -15,6 +15,8 @@ December 15, 2026. Three fictional bugs ran three times per model through the pu
 
 Qwen4 UD-IQ2_M had unverified trials on `inventory-count` (agent timeout, 1), `pickup-window` (agent timeout, 2).
 
+The [longer-cap rerun](verified-bugfix-extended.md) reports both models under a separate 180-second attempt cap.
+
 ## What happens when the wrong check passes?
 
 | Control | Qwen3.6 | Qwen4 |
