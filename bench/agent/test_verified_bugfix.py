@@ -4,7 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from verified_bugfix import CASES, Case, Command, run, verify, verdict
+from bugfix_hard_cases import FIXTURES
+from verified_bugfix import CASES, HARD_CASES, Case, Command, run, verify, verdict
 
 
 class BugfixContract(unittest.TestCase):
@@ -114,6 +115,27 @@ class BugfixContract(unittest.TestCase):
             result = run(self.case, self.work, agent, seconds=2)
         self.assertEqual(result['reason'], 'budget_exhausted')
         agent.assert_not_called()
+
+
+class HardFixtureContract(unittest.TestCase):
+    def test_each_hard_fixture_reproduces_and_needs_both_reference_changes(self):
+        for fixture in FIXTURES:
+            with self.subTest(case=fixture['id']), tempfile.TemporaryDirectory() as folder:
+                work = Path(folder)
+                case = HARD_CASES[fixture['id']]
+                for name, content in case.files:
+                    (work / name).write_text(content)
+                before = verify(case, work, seconds=5, baseline=True)
+                self.assertEqual(before['status'], 'reproduced')
+
+                for name, original in case.files:
+                    (work / name).write_text(fixture['reference'][name])
+                    self.assertEqual(verify(case, work, seconds=5)['status'], 'failed')
+                    (work / name).write_text(original)
+
+                for name, content in fixture['reference'].items():
+                    (work / name).write_text(content)
+                self.assertEqual(verify(case, work, seconds=5)['status'], 'passed')
 
 
 if __name__ == '__main__':

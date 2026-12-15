@@ -14,6 +14,7 @@ import tempfile
 import time
 
 from tasks import JAIL
+from bugfix_hard_cases import FIXTURES
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,6 +50,11 @@ class Case:
     source: str
     before: str
     steps: tuple[Command, ...]
+    extra_files: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def files(self):
+        return ((SOURCE, self.source), *self.extra_files)
 
     @property
     def check_id(self):
@@ -94,26 +100,43 @@ for item, quantity in sorted(totals.items()):
                 Command((), ''))),
 )}
 
-
-def snapshot(work):
-    """Read the single source file for this fixture and bind its bytes and mode."""
-    if {entry.name for entry in work.iterdir()} != {SOURCE}:
-        raise ValueError('Expected exactly one source file.')
-    with os.fdopen(os.open(work / SOURCE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as source:
-        info = os.fstat(source.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-            raise ValueError('Expected an ordinary source file.')
-        contents = source.read(MAX_SOURCE_BYTES + 1)
-        if len(contents) > MAX_SOURCE_BYTES:
-            raise ValueError('Source file too large for the fixture.')
-    mode = stat.S_IMODE(info.st_mode) & 0o777
-    digest = sha256(SOURCE.encode() + b'\0' + str(mode).encode() + b'\0' + contents).hexdigest()
-    return digest, mode, contents
+HARD_CASES = {
+    fixture['id']: Case(fixture['id'], fixture['prompt'], fixture['source'], fixture['before'],
+                        tuple(Command(*step) for step in fixture['steps']), fixture['extra_files'])
+    for fixture in FIXTURES
+}
 
 
-def revision(work):
+def python_args(case):
+    if not case.extra_files:
+        return ['-I', '-S', '-B', SOURCE]
+    return ['-I', '-S', '-B', '-c', 'import os, runpy, sys; sys.path.insert(0, os.getcwd()); '
+            'sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name="__main__")', SOURCE]
+
+
+def snapshot(case, work):
+    """Bind the fixed set of source files, including their bytes and modes."""
+    if {entry.name for entry in work.iterdir()} != {name for name, _ in case.files}:
+        raise ValueError('The workspace files must match the fixture.')
+    files, hashes = [], []
+    for name, _ in case.files:
+        with os.fdopen(os.open(work / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as source:
+            info = os.fstat(source.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError('Expected an ordinary source file.')
+            contents = source.read(MAX_SOURCE_BYTES + 1)
+            if len(contents) > MAX_SOURCE_BYTES:
+                raise ValueError('Source file too large for the fixture.')
+        mode = stat.S_IMODE(info.st_mode) & 0o777
+        files.append((name, mode, contents))
+        hashes.append(sha256(name.encode() + b'\0' + str(mode).encode() + b'\0' + contents).hexdigest())
+    digest = hashes[0] if len(hashes) == 1 else sha256(''.join(hashes).encode()).hexdigest()
+    return digest, files
+
+
+def revision(case, work):
     try:
-        return snapshot(work)[0]
+        return snapshot(case, work)[0]
     except (OSError, ValueError):
         return None
 
@@ -127,18 +150,19 @@ def verify(case, work, seconds, *, baseline=False):
     started = time.monotonic()
     proof = dict(check_id=case.check_id, revision=None, status='check_error', steps=[])
     try:
-        proof['revision'], mode, contents = snapshot(work)
+        proof['revision'], files = snapshot(case, work)
         with tempfile.TemporaryDirectory(prefix='bugfix-verify-') as folder:
-            source = Path(folder, SOURCE)
-            source.write_bytes(contents)
-            source.chmod(mode)
+            for name, mode, contents in files:
+                source = Path(folder, name)
+                source.write_bytes(contents)
+                source.chmod(mode)
             for index, step in enumerate(case.steps, 1):
                 limit = remaining(started + seconds)
                 if not limit:
                     proof['status'] = 'check_timeout'
                     break
                 code, out, _, _ = COMPARE['run_command'](
-                    ['/usr/bin/sandbox-exec', '-p', JAIL, sys.executable, '-I', '-S', '-B', SOURCE, *step.args],
+                    ['/usr/bin/sandbox-exec', '-p', JAIL, sys.executable, *python_args(case), *step.args],
                     folder, {'PATH': '/usr/bin:/bin', 'LANG': 'en_US.UTF-8'}, '', limit)
                 if code is None:
                     proof['status'] = 'check_timeout'
@@ -157,7 +181,7 @@ def verify(case, work, seconds, *, baseline=False):
 
 
 def verdict(case, work, proof):
-    final_revision = revision(work)
+    final_revision = revision(case, work)
     result = dict(status=NOT_VERIFIED, final_revision=final_revision)
     if not proof or proof.get('check_id') != case.check_id or not proof.get('revision'):
         return {**result, 'reason': 'evidence_missing'}
@@ -176,9 +200,11 @@ def run(case, work, launch, seconds=TRIAL_SECONDS, *, attempt_seconds=ATTEMPT_SE
     baseline = None
     acceptance = None
     attempts = []
-    report = dict(status=NOT_VERIFIED, reason='budget_exhausted', final_revision=revision(work))
-    prompt = (f'{case.prompt}\n\nThis is a fictional fixture. Change only app.py. '
-              'Call run_reproduction with test=reported before editing. Fix app.py with the edit tool, '
+    report = dict(status=NOT_VERIFIED, reason='budget_exhausted', final_revision=revision(case, work))
+    names = ' and '.join(name for name, _ in case.files)
+    fix = 'app.py' if not case.extra_files else 'the relevant files'
+    prompt = (f'{case.prompt}\n\nThis is a fictional fixture. Change only {names}. '
+              f'Call run_reproduction with test=reported before editing. Fix {fix} with the edit tool, '
               'then call run_reproduction with test=reported again. Do not create a test file. '
               'The runner checks the final file independently.')
 
@@ -187,7 +213,7 @@ def run(case, work, launch, seconds=TRIAL_SECONDS, *, attempt_seconds=ATTEMPT_SE
         if baseline['status'] != 'reproduced':
             report['reason'] = (baseline['status'] if baseline['status'] in ('check_error', 'check_timeout')
                                 else 'baseline_not_reproduced')
-        elif baseline['revision'] != revision(work):
+        elif baseline['revision'] != revision(case, work):
             report['reason'] = 'workspace_changed'
         else:
             for index in range(1, max_attempts + 1):
@@ -205,7 +231,7 @@ def run(case, work, launch, seconds=TRIAL_SECONDS, *, attempt_seconds=ATTEMPT_SE
                 attempts.append(attempt)
                 if attempt['status'] != 'completed':
                     report = dict(status=NOT_VERIFIED, reason='agent_' + attempt['status'],
-                                  final_revision=revision(work))
+                                  final_revision=revision(case, work))
                     break
                 acceptance = verify(case, work, min(VERIFY_SECONDS, remaining(deadline)))
                 attempt['acceptance'] = acceptance
@@ -223,8 +249,9 @@ def run(case, work, launch, seconds=TRIAL_SECONDS, *, attempt_seconds=ATTEMPT_SE
 
 def repro_extension(case):
     module = (ROOT / 'harness/check-process.mjs').as_uri()
-    config = json.dumps(dict(reported=case.steps[0].args, smoke=case.steps[1].args))
-    return f'import {{ runCheck }} from {json.dumps(module)};\nconst samples = {config};\n' + """
+    samples = json.dumps(dict(reported=case.steps[0].args, smoke=case.steps[1].args))
+    return (f'import {{ runCheck }} from {json.dumps(module)};\n'
+            f'const samples = {samples};\nconst command = {json.dumps(python_args(case))};\n') + """
 export default function (pi) {
   pi.registerTool({
     name: 'run_reproduction',
@@ -234,7 +261,7 @@ export default function (pi) {
       type: 'object', properties: { test: { type: 'string', enum: ['reported', 'smoke'] } }, required: ['test'],
     },
     async execute(_id, input, signal, _update, ctx) {
-      const result = await runCheck('/usr/bin/python3', ['-I', '-S', '-B', 'app.py', ...samples[input.test]], {
+      const result = await runCheck('/usr/bin/python3', [...command, ...samples[input.test]], {
         cwd: ctx.cwd, signal, timeoutMs: 3000,
         env: { PATH: '/usr/bin:/bin', LANG: 'en_US.UTF-8' },
       });
@@ -299,7 +326,7 @@ def launch_agent(case, work, folder, model, prompt, seconds, *, control_output=N
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('model', choices=MODEL_IDS)
-    parser.add_argument('--case', choices=CASES, action='append')
+    parser.add_argument('--case', choices=CASES | HARD_CASES, action='append')
     parser.add_argument('--repeats', type=int, default=1)
     parser.add_argument('--control', choices=CONTROLS)
     parser.add_argument('--attempt-seconds', type=int, default=ATTEMPT_SECONDS,
@@ -315,6 +342,7 @@ def main():
         parser.error('controls use the ticket-discount fixture')
     model = MODEL_IDS[args.model]
     cases = ['ticket-discount'] if args.control else args.case or CASES
+    catalog = CASES | HARD_CASES
     for repeat in range(1, args.repeats + 1):
         for name in cases:
             idle_start = time.monotonic()
@@ -324,8 +352,9 @@ def main():
                 folder = Path(path)
                 work = folder / 'workspace'
                 work.mkdir()
-                case = CASES[name]
-                (work / SOURCE).write_text(case.source)
+                case = catalog[name]
+                for name, contents in case.files:
+                    (work / name).write_text(contents)
                 if args.control:
                     control_prompt, expected = CONTROLS[args.control]
                     outcome = run(case, work, lambda _, seconds: launch_agent(
