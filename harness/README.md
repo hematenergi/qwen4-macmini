@@ -31,4 +31,6 @@ The launcher gives the model tools and applies checks around their use. The tabl
 
 The macOS sandbox leaves outbound network access open. The shell guard checks recognized command syntax. The [installation guide](../docs/INSTALL.md#tools-and-settings) explains why network access stays open and how the web tools are filtered.
 
-Run the harness tests from the repository root with `node --test bench/harness/test.mjs bench/harness/*.test.mjs`.
+With the [launcher dependencies installed](../docs/INSTALL.md), run `node --test bench/harness/test.mjs bench/harness/*.test.mjs` from the repository root. Set `LOCAL_AGENT_DEPS` if the dependencies are outside the default location.
+
+The [paired skill check](../results/research/skill-pairs.md) compares the original and expanded instructions for four skills on local Qwen3.6.
