@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -413,6 +413,17 @@ test('Public extensions use public tool names and English diagnostics', () => {
     const match = readFileSync(join(ROOT, 'harness', file), 'utf8').match(pattern);
     assert.equal(match?.[0], undefined, file);
   }
+});
+
+test('Harness documentation inventories the runtime modules and qualifies benchmark evidence', () => {
+  const folder = join(ROOT, 'harness');
+  const guide = readFileSync(join(folder, 'README.md'), 'utf8');
+  const modules = readdirSync(folder).filter(name => /\.(?:mjs|zsh)$/.test(name)).sort();
+  const documented = [...guide.matchAll(/^\| \[`([^`]+)`\]\(\1\) \| [^|]+ \| (Direct|Through another module|None)\b[^|]* \|$/gm)]
+    .map(match => match[1]).sort();
+  assert.deepEqual(documented, modules);
+  assert.match(guide, /No per-module effect has been measured/);
+  assert.match(guide, /paired results were measured before/i);
 });
 
 test('Child processes inherit launcher options and tool exclusions', (t) => {

@@ -37,6 +37,8 @@ flowchart LR
 
 Splash runs the model locally. little-coder adds coding tools to Pi, the agent that manages the conversation and tool calls. [Setup and checks](docs/INSTALL.md)
 
+The module guide lists what each check catches and how it is tested. The paired benchmark predates these fixes. [Harness module guide](harness/README.md)
+
 ## Where the citations went wrong
 
 IQ2_M matched GPT-6.2 Sol twice when both got the evidence up front. On the open web, the local models got the HTTP answers right and sometimes cited the wrong page. The logs leave it unclear which passages reached the model. [Research baseline](results/research/report.md)
