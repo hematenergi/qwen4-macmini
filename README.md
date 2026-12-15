@@ -45,6 +45,8 @@ IQ2_M matched GPT-6.2 Sol twice when both got the evidence up front. On the open
 
 IQ2_M cited all three official pages on new topics when the prompt supplied their URLs. It finished sooner when the prompt also supplied excerpts. The trial leaves open how often IQ2_M can find the right source on its own. [Citation transfer pilot](results/research/transfer-report.md)
 
+When an answer cites the wrong page, did the relevant passage reach the model? The hypothesis skill asks for one check that can answer that question. [Hypothesis skill](harness/skills/test-hypotheses/SKILL.md) · [Qwen3.6 smoke test](results/research/hypothesis-smoke.md)
+
 ## Three landing pages for a fictional product
 
 On December 14, we tried three briefs for KantongKu, a fictional cash book for small food stalls. The models wrote the pages in Indonesian. A separate agent wrote the briefs and deployed the pages.
