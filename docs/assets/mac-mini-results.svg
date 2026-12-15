@@ -1,50 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 368" role="img" aria-labelledby="title description">
-  <title id="title">Local agents on a 24 GB M4 Mac mini</title>
-  <desc id="description">On a 24 GB M4 Mac mini, Qwen3.6 UD-Q2_K_XL scored 49 out of 75 bare and 57 out of 75 with the harness. Qwen4 UD-IQ2_M scored 68 out of 75 bare and 67 out of 75 with the harness. Separate trials measured 93.2 tokens per second for Qwen3.6 on short code, 42.3 for IQ2_M, and 28.8 for Q4_K_M. Earlier repository tasks timed out. Web citations varied.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 283" role="img" aria-labelledby="title description">
+  <title id="title">Harness comparison on a 24 GB M4 Mac mini</title>
+  <desc id="description">Each setup ran 25 small synthetic tasks in three rounds. Qwen3.6 passed 49 of 75 with the repo harness off and 57 on. Qwen4 IQ2_M passed 68 with it off and 67 on. Both setups kept little-coder and Pi defaults. IQ2_M shared Splash with another client in round one.</desc>
   <style>
     text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #f7f4ed; }
-    .title { font-size: 37px; font-weight: 750; letter-spacing: -1px; }
-    .section { font-size: 24px; font-weight: 700; }
-    .label { font-size: 22px; font-weight: 620; }
-    .note { font-size: 20px; fill: #cbd4d9; }
-    .value { font-size: 23px; font-weight: 730; font-variant-numeric: tabular-nums; }
-    .accent { fill: #a8e6bf; }
-    .limit { fill: #ffd19b; }
+    .title { font-size: 36px; font-weight: 750; letter-spacing: -0.8px; }
+    .section { font-size: 23px; font-weight: 650; }
+    .label { font-size: 24px; font-weight: 680; }
+    .note { font-size: 21px; fill: #d8e0e4; }
+    .value { font-size: 24px; font-weight: 730; font-variant-numeric: tabular-nums; }
   </style>
 
-  <rect x="1" y="1" width="718" height="366" rx="18" fill="#15242c" stroke="#52616a" stroke-width="2"/>
-  <text x="24" y="46" class="title">24 GB M4 Mac mini</text>
-  <text x="24" y="81" class="section">Small synthetic tasks passed out of 75</text>
+  <rect x="1" y="1" width="678" height="281" rx="18" fill="#15242c" stroke="#52616a" stroke-width="2"/>
+  <text x="24" y="47" class="title">24 GB M4 Mac mini</text>
+  <text x="24" y="81" class="section">25 small synthetic tasks × 3 rounds</text>
 
-  <text x="24" y="112" class="note">Bare</text>
-  <rect x="75" y="98" width="15" height="13" rx="3" fill="#889eaa"/>
-  <text x="108" y="112" class="note">Harness</text>
-  <rect x="187" y="98" width="15" height="13" rx="3" fill="#a8e6bf"/>
-  <text x="24" y="149" class="label">Qwen3.6</text>
-  <rect x="235" y="131" width="300" height="9" rx="3" fill="#384a52"/>
-  <rect x="235" y="131" width="196" height="9" rx="3" fill="#889eaa"/>
-  <rect x="235" y="143" width="300" height="9" rx="3" fill="#384a52"/>
-  <rect x="235" y="143" width="228" height="9" rx="3" fill="#a8e6bf"/>
-  <text x="557" y="149" class="value">49 to 57</text>
-  <text x="24" y="187" class="label">Qwen4 IQ2_M</text>
-  <rect x="235" y="169" width="300" height="9" rx="3" fill="#384a52"/>
-  <rect x="235" y="169" width="272" height="9" rx="3" fill="#889eaa"/>
-  <rect x="235" y="181" width="300" height="9" rx="3" fill="#384a52"/>
-  <rect x="235" y="181" width="268" height="9" rx="3" fill="#a8e6bf"/>
-  <text x="557" y="187" class="value">68 to 67</text>
-  <text x="24" y="212" class="note">25 tasks per round · Three rounds · Timeouts count as failures</text>
+  <text x="24" y="119" class="note">Passes out of 75</text>
+  <rect x="219" y="102" width="16" height="16" rx="3" fill="#93aab5"/>
+  <text x="245" y="118" class="note">Repo harness off</text>
+  <rect x="456" y="102" width="16" height="16" rx="3" fill="#a8e6bf"/>
+  <text x="482" y="118" class="note">Repo harness on</text>
 
-  <path d="M24 226h672M380 244v101" stroke="#52616a"/>
-  <text x="24" y="258" class="section accent">Speed trials, tokens per second</text>
-  <text x="24" y="286" class="label">Qwen3.6, short code</text>
-  <text x="24" y="313" class="label">Qwen4 IQ2_M</text>
-  <text x="24" y="340" class="label">Qwen4 Q4_K_M</text>
-  <text x="350" y="286" text-anchor="end" class="value">93.2</text>
-  <text x="350" y="313" text-anchor="end" class="value">42.3</text>
-  <text x="350" y="340" text-anchor="end" class="value">28.8</text>
+  <text x="24" y="163" class="label">Qwen3.6</text>
+  <rect x="219" y="142" width="300" height="10" rx="3" fill="#384a52"/>
+  <rect x="219" y="142" width="196" height="10" rx="3" fill="#93aab5"/>
+  <rect x="219" y="156" width="300" height="10" rx="3" fill="#384a52"/>
+  <rect x="219" y="156" width="228" height="10" rx="3" fill="#a8e6bf"/>
+  <text x="548" y="163" class="value">49 → 57</text>
 
-  <text x="404" y="258" class="section limit">What still fails</text>
-  <text x="404" y="286" class="label">Repo tasks timed out</text>
-  <text x="404" y="313" class="note">in earlier trials.</text>
-  <text x="404" y="340" class="label">Web citations varied.</text>
+  <text x="24" y="206" class="label">Qwen4 IQ2_M</text>
+  <rect x="219" y="185" width="300" height="10" rx="3" fill="#384a52"/>
+  <rect x="219" y="185" width="272" height="10" rx="3" fill="#93aab5"/>
+  <rect x="219" y="199" width="300" height="10" rx="3" fill="#384a52"/>
+  <rect x="219" y="199" width="268" height="10" rx="3" fill="#a8e6bf"/>
+  <text x="548" y="206" class="value">68 → 67</text>
+
+  <text x="24" y="239" class="note">Both setups kept the little-coder and Pi defaults.</text>
+  <text x="24" y="266" class="note">IQ2_M shared Splash with another client in round 1.</text>
 </svg>

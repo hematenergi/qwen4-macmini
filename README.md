@@ -1,20 +1,18 @@
 # qwen4-macmini
 
-People were excited about Qwen4's release. We wanted to see if it could finish a job on our Mac mini while we did something else.
+The repo harness helped Qwen3.6 on our 24 GB M4 Mac mini. It went from 49 to 57 passes out of 75. Qwen4 UD-IQ2_M went from 68 to 67, and its score with the repo harness off still beat Qwen3.6 with it on.
 
 <p align="center">
-  <img src="docs/assets/mac-mini-results.svg" width="620" alt="On a 24 GB M4 Mac mini, Qwen3.6 UD-Q2_K_XL scored 49 out of 75 bare and 57 out of 75 with the harness. Qwen4 UD-IQ2_M scored 68 out of 75 bare and 67 out of 75 with the harness. Separate trials measured 93.2 tokens per second for Qwen3.6 on short code, 42.3 for IQ2_M, and 28.8 for Q4_K_M. Earlier repository tasks timed out. Web citations varied.">
+  <img src="docs/assets/mac-mini-results.svg" width="620" alt="On a 24 GB M4 Mac mini, 25 synthetic tasks ran three times per setup. Qwen3.6 passed 49 of 75 with the repo harness off and 57 with it on. Qwen4 IQ2_M passed 68 with it off and 67 with it on. Both setups kept little-coder and Pi defaults. IQ2_M shared Splash with another client in round one.">
 </p>
 
-- The harness helped Qwen3.6 here. It went from 49 to 57 passes out of 75. IQ2_M went from 68 to 67 and tied in the last two rounds. [Paired harness results](results/coding/harness-ab.md)
-- IQ2_M generated tokens faster than Q4_K_M. The trial used an external SSD for IQ2_M and internal storage for Q4_K_M. [Generation speed report](results/coding/throughput.md)
-- Real repository tasks timed out under the December 13 settings. Those tasks have yet to be retested.
+The hype around Qwen4's release made us wonder if a local agent could finish a job while we did something else. We ran the same 25 synthetic tasks three times per setup, keeping the little-coder and Pi defaults in both. Timeouts counted as failures. IQ2_M shared Splash with another client in round one and tied across both setups in the later rounds. [Paired harness results](results/coding/harness-ab.md)
 
-Each model ran the same 25 synthetic tasks three times per condition. Timeouts count as failures. The report also records the earlier OpenCode results.
+Real repository tasks timed out under the December 13 settings and have yet to be retested. Token generation speeds come from separate trials. [Generation speed report](results/coding/throughput.md)
 
 ## Which model to run
 
-Use Qwen3.6 for small jobs you can grade. Try IQ2_M for coding tasks with tests or for comparing documents you can supply.
+With the repo harness on, Qwen3.6 was quicker on small synthetic tasks and IQ2_M passed more. Qwen3.6 passed 57 of 75, with a median task time of about 20–31 seconds across rounds. IQ2_M passed 67 of 75 at about 63–91 seconds. The high end for IQ2_M came from the round with the competing client. [Paired harness results](results/coding/harness-ab.md)
 
 IQ2_M and GSQ both passed every medium task in all three rounds. On the small tasks, IQ2_M passed 24 out of 25 and GSQ passed 23. That single round leaves the accuracy ranking open. GSQ was faster on medium tasks, and IQ2_M was faster on small tasks. [Coding scores and setup](results/coding/report.md)
 
@@ -41,26 +39,35 @@ Splash runs the model locally. little-coder adds coding tools to Pi, the agent t
 
 ## Where the citations went wrong
 
-IQ2_M matched GPT-6.2 Sol twice when both got the evidence up front. On the open web, the local models got the claim values right and sometimes cited the wrong page for claims about HTTP. Citation checking is an instruction in the research prompt. The grader scores sources after the run. [Research baseline](results/research/report.md)
+IQ2_M matched GPT-6.2 Sol twice when both got the evidence up front. On the open web, the local models got the HTTP answers right and sometimes cited the wrong page. The logs leave it unclear which passages reached the model. [Research baseline](results/research/report.md)
 
-IQ2_M cited all three official pages on new topics when the prompt supplied their URLs. It finished sooner when the prompt also supplied excerpts. The trial leaves open how often IQ2_M can find the right source on its own. [Citation transfer pilot](results/research/transfer-report.md)
+On new topics, IQ2_M cited all three official pages when given their URLs and finished sooner with excerpts. Finding the pages without those URLs is still an open question. [Citation transfer pilot](results/research/transfer-report.md)
 
-When an answer cites the wrong page, did the relevant passage reach the model? The hypothesis skill asks for one check that can answer that question. [Hypothesis skill](harness/skills/test-hypotheses/SKILL.md) · [Qwen3.6 smoke test](results/research/hypothesis-smoke.md)
+Use `/skill:test-hypotheses` to pick one check that can tell two explanations apart. Use `/skill:deep-research` to compare sources and say where the evidence runs out. [Hypothesis skill](harness/skills/test-hypotheses/SKILL.md) · [Deep research skill](harness/skills/deep-research/SKILL.md)
 
-Use `/skill:deep-research` for questions that need several sources. It checks corrections and independent records, then cites what each source can establish. [Deep research skill](harness/skills/deep-research/SKILL.md) · [Qwen3.6 smoke test](results/research/deep-research-smoke.md)
-
-When web failures pile up, the launcher closes web acquisition for the turn and keeps references to the tool results already saved in the session. [Web recovery smoke test](results/research/web-recovery-smoke.md)
+When web requests keep failing, the launcher ends the search for that turn and keeps the evidence it found. [Web recovery](results/research/web-recovery-smoke.md)
 
 ## Three landing pages for a fictional product
 
-On December 14, we tried three briefs for KantongKu, a fictional cash book for small food stalls. The models wrote the pages in Indonesian. A separate agent wrote the briefs and deployed the pages.
+On December 14, we tried three Indonesian landing pages for KantongKu, a fictional cash book for food stalls. A separate agent wrote the briefs and deployed the pages. The third run changed both the model and the brief, so the model comparison is inconclusive. Nobody reviewed the pages blind. Open any screenshot for full size.
 
-| Qwen3.6 with a plain brief | Qwen3.6 with a brief and a standard skill | Qwen4 with a flagship brief |
-| :---: | :---: | :---: |
-| <img src="docs/assets/kantongku-plain.jpg" width="200" alt="Fictional KantongKu landing page with a centered headline and green sign-up button."> | <img src="docs/assets/kantongku-skill.jpg" width="200" alt="Fictional KantongKu landing page with a sample daily profit card."> | <img src="docs/assets/kantongku-flagship.jpg" width="200" alt="Fictional KantongKu landing page with a cash book showing three attempts to reconcile sales."> |
-| 7,316 bytes of HTML | 11,237 bytes of HTML | 17,080 bytes of HTML |
+**Qwen3.6 with a plain brief** gave the offer a centered headline and sign-up button.
 
-The third run changed both the model and the brief, so the trial does not show which model is better. Nobody reviewed the pages blind.
+<p align="center">
+  <a href="docs/assets/kantongku-plain.jpg"><img src="docs/assets/kantongku-plain.jpg" width="720" alt="Fictional KantongKu landing page with a centered headline and green sign-up button."></a>
+</p>
+
+**Qwen3.6 with a standard skill** put a sample daily profit card below the sign-up button.
+
+<p align="center">
+  <a href="docs/assets/kantongku-skill.jpg"><img src="docs/assets/kantongku-skill.jpg" width="720" alt="Fictional KantongKu landing page with a sample daily profit card below the sign-up button."></a>
+</p>
+
+**Qwen4 with a flagship brief** showed how a cash book helps reconcile sales.
+
+<p align="center">
+  <a href="docs/assets/kantongku-flagship.jpg"><img src="docs/assets/kantongku-flagship.jpg" width="720" alt="Fictional KantongKu landing page with a cash book showing three attempts to reconcile sales."></a>
+</p>
 
 ## Try it on your Mac
 
