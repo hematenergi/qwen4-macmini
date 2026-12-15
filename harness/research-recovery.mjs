@@ -1,7 +1,7 @@
 const SEARCH = new Set(['search_web', 'cari_web', 'websearch']);
 const PAGE = new Set(['open_page', 'buka_halaman', 'webfetch']);
 const REMOTE_UI = new Set(['capture_page', 'inspect_elements', 'lihat_halaman', 'periksa_elemen']);
-const RESEARCH_SKILL = /<skill name="(?:verify-research|test-hypotheses|riset-terverifikasi|riset-hipotesis)"/;
+const RESEARCH_SKILL = /<skill name="(?:deep-research|verify-research|test-hypotheses|riset-terverifikasi|riset-hipotesis)"/;
 const ENTRY = 'web-research-recovery';
 const MAX_FAILURES = 3;
 const MAX_RESEARCH_CALLS = 12;

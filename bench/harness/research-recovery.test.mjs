@@ -72,15 +72,17 @@ test('a source read resets failures, while search snippets and BrowserNavigate H
 
 test('the research call cap also holds when calls are outstanding in parallel', () => {
   const t = fixture();
-  t.begin();
+  t.begin('<skill name="deep-research" location="fixture">');
   for (let i = 0; i < 9; i++) {
-    const id = 'search-' + i;
-    assert.equal(t.call(id, 'search_web'), undefined);
-    t.result(id, 'Search snippets', false, 'search_web');
+    const id = 'navigation-' + i;
+    assert.equal(t.call(id, 'BrowserNavigate'), undefined);
+    t.result(id, '[status=200] https://fixture.test/news', false, 'BrowserNavigate');
   }
-  for (let i = 0; i < 3; i++) assert.equal(t.call(String(i)), undefined);
-  assert.equal(t.call('over').block, true);
-  t.result('0', 'An in-flight source still produces evidence');
+  assert.equal(t.call('extract', 'BrowserExtract'), undefined);
+  assert.equal(t.call('navigation-9', 'BrowserNavigate'), undefined);
+  assert.equal(t.call('navigation-10', 'BrowserNavigate'), undefined);
+  assert.match(t.call('over', 'BrowserNavigate').reason, /web-call limit/);
+  t.result('extract', 'An in-flight source still produces evidence', false, 'BrowserExtract');
   t.end('stop');
   const record = t.entries.at(-1);
   assert.equal(record.attempts, 12);
