@@ -51,23 +51,10 @@ When web requests keep failing, the launcher ends the search for that turn and k
 
 On December 14, we tried three Indonesian landing pages for KantongKu, a fictional cash book for food stalls. A separate agent wrote the briefs and deployed the pages. The third run changed both the model and the brief, so the model comparison is inconclusive. Nobody reviewed the pages blind. Open any screenshot for full size.
 
-**Qwen3.6 with a plain brief** gave the offer a centered headline and sign-up button.
-
-<p align="center">
-  <a href="docs/assets/kantongku-plain.jpg"><img src="docs/assets/kantongku-plain.jpg" width="720" alt="Fictional KantongKu landing page with a centered headline and green sign-up button."></a>
-</p>
-
-**Qwen3.6 with a standard skill** put a sample daily profit card below the sign-up button.
-
-<p align="center">
-  <a href="docs/assets/kantongku-skill.jpg"><img src="docs/assets/kantongku-skill.jpg" width="720" alt="Fictional KantongKu landing page with a sample daily profit card below the sign-up button."></a>
-</p>
-
-**Qwen4 with a flagship brief** showed how a cash book helps reconcile sales.
-
-<p align="center">
-  <a href="docs/assets/kantongku-flagship.jpg"><img src="docs/assets/kantongku-flagship.jpg" width="720" alt="Fictional KantongKu landing page with a cash book showing three attempts to reconcile sales."></a>
-</p>
+| Qwen3.6 · plain brief | Qwen3.6 · standard skill | Qwen4 · flagship brief |
+| :---: | :---: | :---: |
+| <a href="docs/assets/kantongku-plain.jpg"><img src="docs/assets/kantongku-plain.jpg" width="200" alt="Fictional KantongKu landing page with a centered headline and green sign-up button."></a> | <a href="docs/assets/kantongku-skill.jpg"><img src="docs/assets/kantongku-skill.jpg" width="200" alt="Fictional KantongKu landing page with a sample daily profit card below the sign-up button."></a> | <a href="docs/assets/kantongku-flagship.jpg"><img src="docs/assets/kantongku-flagship.jpg" width="200" alt="Fictional KantongKu landing page with a cash book showing three attempts to reconcile sales."></a> |
+| Centered headline | Daily profit card | Cash-book recounts |
 
 ## Try it on your Mac
 
