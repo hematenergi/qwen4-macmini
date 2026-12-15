@@ -105,9 +105,9 @@ test('parallel admission reserves failure slots before sending more web requests
 
 test('an aborted run keeps checkpointed evidence and does not mislabel the abort as a guard cutoff', () => {
   const t = fixture();
-  t.begin('<skill name="riset-hipotesis" location="fixture">');
-  t.call('prior', 'buka_halaman');
-  t.result('prior', 'Primary text', false, 'buka_halaman');
+  t.begin('<skill name="test-hypotheses" location="fixture">');
+  t.call('prior', 'open_page');
+  t.result('prior', 'Primary text', false, 'open_page');
   t.end('aborted');
   assert.equal(t.entries[0].phase, 'checkpoint');
   assert.equal(t.entries.at(-1).model_stop, 'aborted');

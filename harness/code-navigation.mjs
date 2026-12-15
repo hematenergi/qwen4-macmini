@@ -34,15 +34,15 @@ function jsxSymbols(text, file) {
     if (id?.type === 'Identifier') symbols.push({ name: id.name, mediaType, file, lines: id.loc.start.line });
   };
   // Walk nested declarations, including handlers inside React components.
-  (function walk(simpul) {
-    if (Array.isArray(simpul)) return simpul.forEach(walk);
-    if (typeof simpul?.type !== 'string') return;
-    if (simpul.type === 'VariableDeclaration') {
-      for (const { id } of simpul.declarations) record(id, simpul.kind);
-    } else if (DECLARATION_TYPES[simpul.type]) {
-      record(simpul.id, DECLARATION_TYPES[simpul.type]);
+  (function walk(node) {
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (typeof node?.type !== 'string') return;
+    if (node.type === 'VariableDeclaration') {
+      for (const { id } of node.declarations) record(id, node.kind);
+    } else if (DECLARATION_TYPES[node.type]) {
+      record(node.id, DECLARATION_TYPES[node.type]);
     }
-    for (const value of Object.values(simpul)) if (value && typeof value === 'object') walk(value);
+    for (const value of Object.values(node)) if (value && typeof value === 'object') walk(value);
   })(parseJavaScript(text, file).program);
   return symbols.sort((a, b) => a.lines - b.lines);
 }

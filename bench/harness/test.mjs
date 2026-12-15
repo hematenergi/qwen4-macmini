@@ -401,6 +401,20 @@ test('Shell network guidance states the sandbox egress limit', () => {
   assert.match(guide, /shell guard checks recognized command syntax/i);
 });
 
+test('Public extensions use public tool names and English diagnostics', () => {
+  const forbidden = {
+    'research-recovery.mjs': /\b(?:cari_web|buka_halaman|ambil_candle_pasar|lihat_halaman|periksa_elemen|riset-)/,
+    'browser-proxy.mjs': /Tujuan diblokir/,
+    'project-check.mjs': /\batau\b|di project|mengarah ke luar/,
+    'code-navigation.mjs': /\bsimpul\b/,
+    'edit-cycle.mjs': /pengingat/,
+  };
+  for (const [file, pattern] of Object.entries(forbidden)) {
+    const match = readFileSync(join(ROOT, 'harness', file), 'utf8').match(pattern);
+    assert.equal(match?.[0], undefined, file);
+  }
+});
+
 test('Child processes inherit launcher options and tool exclusions', (t) => {
   const folder = createTestDir(t);
   const instructions = join(folder, 'AGENTS.md');

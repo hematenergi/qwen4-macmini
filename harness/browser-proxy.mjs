@@ -37,7 +37,7 @@ export async function startBrowserProxy(policy) {
       res.on('close', () => upstream.destroy());
       req.pipe(upstream);
     } catch {
-      res.writeHead(403, { 'x-local-agent-blocked': '1' }).end('Tujuan diblokir.');
+      res.writeHead(403, { 'x-local-agent-blocked': '1' }).end('Destination blocked.');
     }
   });
 

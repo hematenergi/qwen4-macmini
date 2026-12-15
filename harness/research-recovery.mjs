@@ -1,7 +1,7 @@
-const SEARCH = new Set(['search_web', 'cari_web', 'websearch']);
-const PAGE = new Set(['open_page', 'buka_halaman', 'webfetch']);
-const REMOTE_UI = new Set(['capture_page', 'inspect_elements', 'lihat_halaman', 'periksa_elemen']);
-const RESEARCH_SKILL = /<skill name="(?:deep-research|verify-research|test-hypotheses|riset-terverifikasi|riset-hipotesis)"/;
+const SEARCH = new Set(['search_web', 'websearch']);
+const PAGE = new Set(['open_page', 'webfetch']);
+const REMOTE_UI = new Set(['capture_page', 'inspect_elements']);
+const RESEARCH_SKILL = /<skill name="(?:deep-research|verify-research|test-hypotheses)"/;
 const ENTRY = 'web-research-recovery';
 const MAX_FAILURES = 3;
 const MAX_RESEARCH_CALLS = 12;
@@ -37,7 +37,6 @@ function failureOf(event, text, status) {
 function callKind({ toolName, input }, browserRemote) {
   if (SEARCH.has(toolName)) return 'search';
   if (PAGE.has(toolName) && isRemote(input?.url)) return 'source';
-  if (toolName === 'ambil_candle_pasar') return 'source';
   if (toolName === 'BrowserNavigate' && isRemote(input?.url)) return 'navigation';
   if (REMOTE_UI.has(toolName) && isRemote(input?.url)) return 'browser';
   if (toolName !== 'BrowserNavigate' && toolName.startsWith('Browser') && browserRemote) {
@@ -75,7 +74,7 @@ export default function (pi) {
     snapshot('cutoff');
     if (!research) return;
     const tools = pi.getActiveTools();
-    hiddenTools = tools.filter(name => SEARCH.has(name) || PAGE.has(name) || name === 'ambil_candle_pasar' ||
+    hiddenTools = tools.filter(name => SEARCH.has(name) || PAGE.has(name) ||
       (explicitResearch && (REMOTE_UI.has(name) || name.startsWith('Browser') || name === 'dispatch')));
     pi.setActiveTools(tools.filter(name => !hiddenTools.includes(name)));
   }
@@ -96,7 +95,7 @@ export default function (pi) {
     const kind = callKind(event, browserRemote);
     if (!kind) return;
     if (stopReason) return { block: true, reason: notice() };
-    if (kind === 'search' || PAGE.has(event.toolName) || event.toolName === 'ambil_candle_pasar') research = true;
+    if (kind === 'search' || PAGE.has(event.toolName)) research = true;
     if (research && attempts >= MAX_RESEARCH_CALLS) {
       stop('call_limit');
       return { block: true, reason: notice() };

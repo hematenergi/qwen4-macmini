@@ -156,7 +156,7 @@ export function registerEditCycle(pi, inspect = checkSyntax) {
         message?.role !== 'assistant' || message.stopReason !== 'stop' ||
         event.toolResults?.length || message.content?.some((parts) => parts.type === 'toolCall')) return;
     reminded = true;
-    pi.sendMessage({ customType: 'local-agent-pengingat-cek', content: CHECK_REMINDER, display: false },
+    pi.sendMessage({ customType: 'local-agent-check-reminder', content: CHECK_REMINDER, display: false },
       { triggerTurn: true, deliverAs: 'followUp' });
   });
 

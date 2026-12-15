@@ -34,12 +34,12 @@ async function verifyProject(bin, root, folder) {
       const path = join(dir, name);
       const info = await stat(path).catch(() => undefined);
       if (!info?.isFile()) continue;
-      if (!isInside(root, await realpath(path))) throw new Error(name + ' mengarah ke luar project.');
+      if (!isInside(root, await realpath(path))) throw new Error(name + ' points outside the project.');
       return;
     }
     if (dir === root) break;
   }
-  throw new Error('Could not find ' + marker.join(' atau ') + ' di project.');
+  throw new Error('Could not find ' + marker.join(' or ') + ' in the project.');
 }
 
 async function shimRustup(file, resolved) {
