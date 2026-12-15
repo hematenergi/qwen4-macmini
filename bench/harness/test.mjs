@@ -380,6 +380,27 @@ test('The macOS sandbox prevents Git metadata edits for checkouts and worktrees'
   assert.notEqual(write('pre-commit').status, 0);
 });
 
+test('A model-only network profile blocks the shared web client', async (t) => {
+  const model = await server(t, (_req, res) => res.end('model fixture'));
+  const web = await server(t, (_req, res) => res.end('web fixture'));
+  const profile = `(version 1)(allow default)(deny network-outbound)(allow network-outbound (remote ip "localhost:${new URL(model).port}"))`;
+  const client = pathToFileURL(join(ROOT, 'harness/network.mjs')).href;
+  const program = `import { fetchPage } from ${JSON.stringify(client)};
+    for (const url of process.argv.slice(1)) {
+      try { console.log((await fetchPage(url)).body); }
+      catch (error) { console.log(error.code); }
+    }`;
+  const { stdout } = await promisify(execFile)('/usr/bin/sandbox-exec', ['-p', profile, process.execPath,
+    '--input-type=module', '-e', program, model, web]);
+  assert.match(stdout, /^model fixture\n(?:EPERM|EACCES)\n$/);
+});
+
+test('Shell network guidance states the sandbox egress limit', () => {
+  const guide = readFileSync(join(ROOT, 'docs/INSTALL.md'), 'utf8');
+  assert.match(guide, /macOS sandbox leaves outbound network access open/i);
+  assert.match(guide, /shell guard checks recognized command syntax/i);
+});
+
 test('Child processes inherit launcher options and tool exclusions', (t) => {
   const folder = createTestDir(t);
   const instructions = join(folder, 'AGENTS.md');

@@ -1,7 +1,7 @@
 import { validateUrl, resolveDestination } from './domain.mjs';
 
 const SHELL = new Set(['bash', 'Bash', 'ShellStart', 'ShellSession']);
-// Match network client names only in executable command positions.
+// Match recognizable client commands. The process sandbox leaves outbound connections open.
 const NETWORK_CLIENT = /(?:^|[;&|\n(\x60{]|\s-(?:exec|execdir|ok|okdir)\s|\bxargs\s(?:[^;&|\n]*\s)?)\s*(?:(?:env|command|exec|nohup|time|nice|then|do|else|!)\s+(?:-\S+\s+)*|[A-Za-z_]\w*=\S*\s+)*["'\\]?(?:[^\s"';&|]*\/)?(?:curl|wget2?|https?|httpie|xh|aria2c|s?ftp|scp|ssh|rsync|nc|ncat|netcat|telnet|socat|fetch)["']?(?=$|[\s;|&)<>])/i;
 // Quoted separators do not start a command. Substitutions in double quotes still run.
 const stripQuotedSeparators = (commandName) => commandName.replace(/'[^']*'|"(?:\\.|[^"\\])*"/g,
