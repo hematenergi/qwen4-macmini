@@ -90,19 +90,14 @@ def prompt_for(case, skill, tool):
 
 def run(args):
     seen = []
-    tool, skill, data = (('buka_halaman', 'riset-hipotesis', 'LOKAL_DATA') if args.local_plus else
-                         ('open_page', 'test-hypotheses', 'LOCAL_AGENT_DATA'))
+    tool, skill = 'open_page', 'test-hypotheses'
     with tempfile.TemporaryDirectory(prefix='research-recovery-') as temp, server(seen) as base:
         root = Path(temp)
         work = root / 'workspace'
         work.mkdir()
         extension = fixture_extension(root, base, tool, args.case == 'cancel')
-        env = dict(os.environ, **{data: str(root / 'data')})
-        if args.local_plus:
-            env.pop('LOKAL_HARNESS', None)
-        else:
-            env.setdefault('LOCAL_AGENT_HARNESS', str(Path(__file__).resolve().parents[2] / 'harness'))
-            env['LOCAL_AGENT_HARNESS_DISABLED'] = '0'
+        env = dict(os.environ, LOCAL_AGENT_DATA=str(root / 'data'), LOCAL_AGENT_HARNESS_DISABLED='0')
+        env.setdefault('LOCAL_AGENT_HARNESS', str(Path(__file__).resolve().parents[2] / 'harness'))
         cmd = [str(args.launcher.expanduser().resolve()), '--mode', 'json', '--thinking', 'off',
                '--tools', f'{tool},read', '-e', str(extension), '-p', prompt_for(args.case, skill, tool)]
         start = time.monotonic()
@@ -143,7 +138,7 @@ def run(args):
           (args.case == 'cancel' or (answered and proc.returncode == 0)))
     if args.show_reply:
         print(answer, file=sys.stderr)
-    result = dict(case=args.case, model=final.get('model'), launcher='lokal-plus' if args.local_plus else 'local-agent',
+    result = dict(case=args.case, model=final.get('model'), launcher='local-agent',
                   ok=bool(ok), fixture_requests=seen, reason=reason, ended=ended, checkpoint=checkpoint,
                   saved_reads=final_record.get('saved_reads'), recorded_failures=[f['kind'] for f in final_record.get('failures', [])],
                   model_stop=final.get('stopReason'), signal_aborted=final_record.get('signal_aborted'), largest_tool_batch=batch_size,
@@ -155,7 +150,6 @@ def run(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('launcher', type=Path)
-    parser.add_argument('--local-plus', action='store_true')
     parser.add_argument('--case', choices=STEPS, default='cutoff')
     parser.add_argument('--show-reply', action='store_true')
     raise SystemExit(run(parser.parse_args()))

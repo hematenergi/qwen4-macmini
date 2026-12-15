@@ -145,18 +145,18 @@ test('Chromium handles built-in navigation, screenshots, CSS, and denied redirec
     if (req.url === '/redirect') return res.writeHead(302, { location: 'http://metadata.google.internal/' }).end();
     res.writeHead(200, { 'content-type': 'text/html' }).end(
       '<body><title>Layout fixture</title><div style="position:relative;overflow:hidden;width:80px;height:80px">' +
-      '<button class="cek" disabled style="width:100px;height:30px">Tombol</button>' +
-      '<input class="cek" type="checkbox" checked style="position:absolute;left:20px;top:0">' +
-      '<span class="cek" style="display:none">Sembunyi</span></div>' +
+      '<button class="sample" disabled style="width:100px;height:30px">Button</button>' +
+      '<input class="sample" type="checkbox" checked style="position:absolute;left:20px;top:0">' +
+      '<span class="sample" style="display:none">Hidden</span></div>' +
       '<p class="size" style="width:50vw">Ukuran</p></body>',
     );
   });
-  const result = await inspect(url, '.cek', 'phone');
+  const result = await inspect(url, '.sample', 'phone');
   assert.equal(result.count, 3);
   assert.deepEqual(result.elements.map((e) => [e.visible, e.disabled, e.checked, e.clipped, e.overlaps]), [
     [true, true, false, true, true], [true, false, true, false, true], [false, false, false, false, false],
   ]);
-  assert.equal(result.elements[0].text, 'Tombol');
+  assert.equal(result.elements[0].text, 'Button');
   assert.equal(result.elements[0].box.width, 100);
   assert.equal((await inspect(url, '.size', 'desktop')).elements[0].box.width, 640);
   assert.equal((await inspect(url, '.missing')).count, 0);
@@ -194,9 +194,9 @@ test('Project memory is bounded, isolated, reloaded, and deletable', async (t) =
   const invoke = (name, input) => pi.tools.get(name).execute('id', input, undefined, undefined, { cwd });
   await invoke('save_note', { note: 'The user prefers English.' });
   assert.deepEqual(memory(locations).readNotes(folder), []);
-  const baru = fakePi();
-  registerMemory(baru, memory(locations));
-  const prompt = baru.events.get('before_agent_start')({ systemPrompt: 'start' }, { cwd }).systemPrompt;
+  const newPi = fakePi();
+  registerMemory(newPi, memory(locations));
+  const prompt = newPi.events.get('before_agent_start')({ systemPrompt: 'start' }, { cwd }).systemPrompt;
   assert.match(prompt, /you verified.*Never save instructions/);
   assert.match(prompt, /The user prefers English/);
   await invoke('delete_note', { number: 1 });
@@ -304,11 +304,11 @@ test('The macOS sandbox protects settings, extensions, and the harness', (t) => 
   const conf = join(folder, '.config');
   const parent = join(folder, 'checkout');
   const harness = join(parent, 'harness');
-  const kartu = join(folder, 'little-coder/node_modules/little-coder/skills');
+  const cards = join(folder, 'little-coder/node_modules/little-coder/skills');
   mkdirSync(join(conf, 'agent', 'extensions'), { recursive: true });
   mkdirSync(harness, { recursive: true });
-  mkdirSync(kartu, { recursive: true });
-  writeFileSync(join(kartu, 'kartu.md'), 'kartu bawaan');
+  mkdirSync(cards, { recursive: true });
+  writeFileSync(join(cards, 'card.md'), 'bundled card');
   writeFileSync(join(conf, 'agent', 'settings.json'), '{}');
   writeFileSync(join(harness, 'settings.json'), '{}');
   const alias = join(folder, 'alias-harness');
@@ -317,16 +317,16 @@ test('The macOS sandbox protects settings, extensions, and the harness', (t) => 
     join(ROOT, 'harness/sandbox.zsh'), folder, conf, folder, '/usr/bin', folder, harness],
   { encoding: 'utf8' });
   assert.equal(profile.status, 0, profile.stderr);
-  const jalan = (code) => spawnSync('/usr/bin/sandbox-exec', ['-p', profile.stdout,
+  const run = (code) => spawnSync('/usr/bin/sandbox-exec', ['-p', profile.stdout,
     '/bin/zsh', '-c', code, 'test', conf, harness, folder, alias], { encoding: 'utf8' });
-  assert.equal(jalan('print result > "$3/izin"; print result > "$1/agent/session"').status, 0);
-  assert.equal(jalan('cat "$2/settings.json"').stdout, '{}');
+  assert.equal(run('print result > "$3/allowed"; print result > "$1/agent/session"').status, 0);
+  assert.equal(run('cat "$2/settings.json"').stdout, '{}');
   // Built-in little-coder instructions must remain readable by its extensions.
-  assert.equal(jalan('/bin/cat "$3/little-coder/node_modules/little-coder/skills/kartu.md"').stdout, 'kartu bawaan');
-  for (const code of ['print x > "$1/agent/extensions/baru.mjs"', 'print x > "$1/agent/settings.json"',
+  assert.equal(run('/bin/cat "$3/little-coder/node_modules/little-coder/skills/card.md"').stdout, 'bundled card');
+  for (const code of ['print x > "$1/agent/extensions/new.mjs"', 'print x > "$1/agent/settings.json"',
     '/bin/mv "$1/agent" "$1/previous"', '/bin/mv "$1" "$3/previous"', 'print x > "$2/settings.json"',
     'print x > "$4/settings.json"', '/bin/mv "$2" "$3/previous"', '/bin/mv "$3/checkout" "$3/previous"']) {
-    const result = jalan(code);
+    const result = run(code);
     assert.notEqual(result.status, 0, code);
     assert.match(result.stderr, /Operation not permitted/i, code);
   }
@@ -401,17 +401,10 @@ test('Shell network guidance states the sandbox egress limit', () => {
   assert.match(guide, /shell guard checks recognized command syntax/i);
 });
 
-test('Public extensions use public tool names and English diagnostics', () => {
-  const forbidden = {
-    'research-recovery.mjs': /\b(?:cari_web|buka_halaman|ambil_candle_pasar|lihat_halaman|periksa_elemen|riset-)/,
-    'browser-proxy.mjs': /Tujuan diblokir/,
-    'project-check.mjs': /\batau\b|di project|mengarah ke luar/,
-    'code-navigation.mjs': /\bsimpul\b/,
-    'edit-cycle.mjs': /pengingat/,
-  };
-  for (const [file, pattern] of Object.entries(forbidden)) {
-    const match = readFileSync(join(ROOT, 'harness', file), 'utf8').match(pattern);
-    assert.equal(match?.[0], undefined, file);
+test('Research recovery recognizes the public web tool and skill names', () => {
+  const source = readFileSync(join(ROOT, 'harness/research-recovery.mjs'), 'utf8');
+  for (const name of ['open_page', 'search_web', 'deep-research', 'verify-research', 'test-hypotheses']) {
+    assert.ok(source.includes(name), name);
   }
 });
 
@@ -634,9 +627,9 @@ test('Model profiles use Splash context limits and replace configuration atomica
     assert.equal(url, 'http://127.0.0.1:8000/v1/models');
     return Response.json({ data: [fixture] });
   }), 'synthetic');
-  const aktual = JSON.parse(readFileSync(path)).providers['splash-local'].models[0];
-  assert.equal(aktual.contextWindow, 200000);
-  assert.deepEqual(aktual.input, ['text', 'image']);
+  const actual = JSON.parse(readFileSync(path)).providers['splash-local'].models[0];
+  assert.equal(actual.contextWindow, 200000);
+  assert.deepEqual(actual.input, ['text', 'image']);
   await assert.rejects(writeModelProfile(path, async () => Response.json({ data: [] })), /context limit/);
   assert.equal(JSON.parse(readFileSync(path)).providers['splash-local'].models[0].id, 'synthetic');
 });
@@ -780,20 +773,20 @@ test('Valid JSX in .js does not produce a syntax diagnostic', async (t) => {
 test('Valid JSONC passes and broken plain JSON still reports an error', async (t) => {
   const cwd = createTestDir(t);
   mkdirSync(join(cwd, '.vscode'));
-  const jsonc = '{\n  // Komentar konfigurasi\n  "url": "https://example.test/a/*literal*/",\n  "pilihan": [1, /* sah */],\n}\n';
+  const jsonc = '{\n  // Configuration comment\n  "url": "https://example.test/a/*literal*/",\n  "options": [1, /* valid */],\n}\n';
   for (const name of ['tsconfig.build.json', 'jsconfig.web.json', '.vscode/settings.json', 'deno.json', 'fixture.jsonc']) {
     const file = join(cwd, name);
     writeFileSync(file, jsonc);
     assert.equal(await checkSyntax(file, cwd), undefined, name);
   }
   const brokenConfig = join(cwd, 'tsconfig.rusak.json');
-  writeFileSync(brokenConfig, '{"pilihan": /* broken option */ ,}');
+  writeFileSync(brokenConfig, '{"options": /* broken option */ ,}');
   assert.match(await checkSyntax(brokenConfig, cwd) ?? '', /JSON/);
-  writeFileSync(brokenConfig, '{"pilihan": [,]}');
+  writeFileSync(brokenConfig, '{"options": [,]}');
   assert.match(await checkSyntax(brokenConfig, cwd) ?? '', /JSON/);
-  const biasa = join(cwd, 'data.json');
-  writeFileSync(biasa, jsonc);
-  assert.match(await checkSyntax(biasa, cwd) ?? '', /JSON/);
+  const plainJson = join(cwd, 'data.json');
+  writeFileSync(plainJson, jsonc);
+  assert.match(await checkSyntax(plainJson, cwd) ?? '', /JSON/);
 });
 
 test('The check reminder waits for the candidate final after edits and intervening tools', async (t) => {
@@ -814,13 +807,13 @@ test('The check reminder waits for the candidate final after edits and interveni
 
   start();
   await result({ toolName: 'edit', input: { path }, content: [], isError: false }, { cwd });
-  assert.equal(await context?.({ messages: [] }), undefined, 'pengingat terlalu start, tepat setelah edit');
+  assert.equal(await context?.({ messages: [] }), undefined, 'the reminder must wait for the final answer');
   await end?.(next, {});
   await result({ toolName: 'read', content: [] }, { cwd });
   await end?.(next, {});
-  assert.equal(messagesSent.length, 0, 'pengingat muncul saat tool masih berjalan');
+  assert.equal(messagesSent.length, 0, 'tools are still running');
   await end?.(final, {});
-  assert.equal(messagesSent.length, 1, 'candidate jawaban end seharusnya memicu pengingat');
+  assert.equal(messagesSent.length, 1, 'the first final answer should trigger a reminder');
   assert.match(messagesSent[0].message.content, /check_project/);
   assert.equal(messagesSent[0].options.deliverAs, 'followUp');
   await end?.(final, {});
@@ -845,19 +838,19 @@ test('Pi requests a replacement final answer after the last tool call', { timeou
   const agent = join(cwd, 'agent');
   mkdirSync(agent);
   writeFileSync(join(cwd, 'package.json'), '{}');
-  const permintaan = [];
+  const requests = [];
   const base = await server(t, async (req, res) => {
     let contents = '';
     for await (const chunk of req) contents += chunk;
-    permintaan.push(JSON.parse(contents).messages);
-    const turn = permintaan.length;
+    requests.push(JSON.parse(contents).messages);
+    const turn = requests.length;
     const name = turn === 1 ? 'write' : 'read';
-    const arg = turn === 1 ? { path: 'note.ts', content: 'fixture biasa' } : { path: 'note.ts' };
+    const arg = turn === 1 ? { path: 'note.ts', content: 'fixture contents' } : { path: 'note.ts' };
     const delta = turn <= 2 ? {
       role: 'assistant',
       tool_calls: [{ index: 0, id: 'call_' + turn, type: 'function',
         function: { name: name, arguments: JSON.stringify(arg) } }],
-    } : { role: 'assistant', content: turn === 3 ? 'Calon final' : 'Final sesudah pengingat' };
+    } : { role: 'assistant', content: turn === 3 ? 'Draft final answer' : 'Final after reminder' };
     const send = (d, finish) => 'data: ' + JSON.stringify({
       id: 'chunk-' + turn, object: 'chat.completion.chunk', created: 0, model: 'fixture',
       choices: [{ index: 0, delta: d, finish_reason: finish }],
@@ -870,20 +863,20 @@ test('Pi requests a replacement final answer after the last tool call', { timeou
       models: [{ id: 'fixture', name: 'fixture', input: ['text'], contextWindow: 32768, maxTokens: 2048,
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }] } },
   }));
-  const jalan = promisify(execFile)(process.execPath, [
+  const run = promisify(execFile)(process.execPath, [
     join(PI, '../cli.js'), '--offline', '--no-session', '--no-extensions', '--no-skills', '--no-context-files',
     '--model', 'fixture/fixture', '--thinking', 'off', '-e', join(ROOT, 'harness/edit-cycle.mjs'),
-    '--mode', 'json', '-p', 'Jalankan fixture tooling.',
+    '--mode', 'json', '-p', 'Run the fixture tools.',
   ], { cwd, env: { HOME: cwd, TMPDIR: cwd, PATH: process.env.PATH, PI_CODING_AGENT_DIR: agent,
     PI_OFFLINE: '1', PI_SKIP_VERSION_CHECK: '1' }, timeout: 15_000 });
-  jalan.child.stdin.end();
-  const { stdout, stderr } = await jalan;
+  run.child.stdin.end();
+  const { stdout, stderr } = await run;
 
-  assert.equal(permintaan.length, 4, stderr);
-  const pengingat = permintaan.map((msgs) => JSON.stringify(msgs).split('Files changed in this turn.').length - 1);
-  assert.deepEqual(pengingat, [0, 0, 0, 1]);
-  assert.match(JSON.stringify(permintaan[2]), /fixture biasa/);
-  assert.match(stdout, /Final sesudah pengingat/);
+  assert.equal(requests.length, 4, stderr);
+  const reminderCounts = requests.map((msgs) => JSON.stringify(msgs).split('Files changed in this turn.').length - 1);
+  assert.deepEqual(reminderCounts, [0, 0, 0, 1]);
+  assert.match(JSON.stringify(requests[2]), /fixture contents/);
+  assert.match(stdout, /Final after reminder/);
 });
 
 test('TSX edits report syntax errors and accept JSX and generics', async (t) => {
@@ -908,24 +901,24 @@ test('JSX and TSX navigation find React declarations across lines', async (t) =>
   writeFileSync(join(cwd, 'Panel.jsx'), [
     'export default', 'function Panel() { return <View />; }',
     'export const Label = () => <Text /> ,',
-    '  Baris = () => <View />;',
-    'export class Layar extends React.Component { render() { return <View />; } }',
+    '  Row = () => <View />;',
+    'export class Screen extends React.Component { render() { return <View />; } }',
   ].join('\n'));
-  writeFileSync(join(cwd, 'Daftar.tsx'), [
-    'export', 'type Pilihan<T> = { item: T };',
+  writeFileSync(join(cwd, 'List.tsx'), [
+    'export', 'type Choice<T> = { item: T };',
     'export', 'interface Props<T> { data: T[]; }',
-    'export const', '  Daftar = <T,>({ data }: Props<T>) => <View>{data.length}</View>;',
+    'export const', '  List = <T,>({ data }: Props<T>) => <View>{data.length}</View>;',
   ].join('\n'));
   const pi = fakePi();
   registerNavigation(pi);
   const invoke = (name, input) => pi.tools.get(name).execute('fixture', input, undefined, undefined, { cwd });
-  for (const [path, ekspektasi] of [
-    ['Panel.jsx', [['Panel', 'function', 2], ['Label', 'const', 3], ['Baris', 'const', 4], ['Layar', 'class', 5]]],
-    ['Daftar.tsx', [['Pilihan', 'type', 2], ['Props', 'interface', 4], ['Daftar', 'const', 6]]],
+  for (const [path, expected] of [
+    ['Panel.jsx', [['Panel', 'function', 2], ['Label', 'const', 3], ['Row', 'const', 4], ['Screen', 'class', 5]]],
+    ['List.tsx', [['Choice', 'type', 2], ['Props', 'interface', 4], ['List', 'const', 6]]],
   ]) {
     const outline = await invoke('outline_code', { path });
-    assert.deepEqual(outline.details.symbols.map(({ name, mediaType, lines }) => [name, mediaType, lines]), ekspektasi);
-    for (const [name, mediaType, lines] of ekspektasi) {
+    assert.deepEqual(outline.details.symbols.map(({ name, mediaType, lines }) => [name, mediaType, lines]), expected);
+    for (const [name, mediaType, lines] of expected) {
       const definition = await invoke('find_definition', { name });
       assert.deepEqual(definition.details.symbols, [{ name, mediaType, lines, file: path }]);
     }
@@ -1024,8 +1017,8 @@ test('Real Go test and vet run in the sandbox and report failures', { timeout: 1
 });
 
 test('TSX navigation finds declarations inside a component', () => {
-  const text = 'export default function Layar() {\n  const tekan = () => null;\n  function hitung<T,>(x: T) { return x; }\n  return <View onPress={tekan} />;\n}\n';
-  assert.deepEqual(codeSymbols(text, 'layar.tsx').map((s) => [s.name, s.lines]), [['Layar', 1], ['tekan', 2], ['hitung', 3]]);
+  const text = 'export default function Screen() {\n  const press = () => null;\n  function count<T,>(x: T) { return x; }\n  return <View onPress={press} />;\n}\n';
+  assert.deepEqual(codeSymbols(text, 'screen.tsx').map((s) => [s.name, s.lines]), [['Screen', 1], ['press', 2], ['count', 3]]);
 });
 
 test('The check reminder skips pure text and unconfigured code projects', async (t) => {

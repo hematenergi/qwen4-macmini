@@ -110,13 +110,13 @@ def matches_web_source(cite, patterns):
     return bool(address) and any(re.fullmatch(p, address) for p in patterns)
 
 
-def matches_value(aktual, target):
+def matches_value(actual, target):
     if type(target) in (int, float):
-        return type(aktual) in (int, float) and aktual == target
+        return type(actual) in (int, float) and actual == target
     if isinstance(target, list):
-        return isinstance(aktual, list) and len(aktual) == len(target) and all(
-            matches_value(a, b) for a, b in zip(aktual, target))
-    return type(aktual) is type(target) and aktual == target
+        return isinstance(actual, list) and len(actual) == len(target) and all(
+            matches_value(a, b) for a, b in zip(actual, target))
+    return type(actual) is type(target) and actual == target
 
 
 def parse_answer(answer):

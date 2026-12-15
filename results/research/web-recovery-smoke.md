@@ -13,7 +13,7 @@ The harness checkpoints references to source tool results in the local session. 
 
 The launcher reached the fifth URL before the guard was installed. An early guard also admitted that URL when the calls arrived as a batch. The retained revision passed all four controls on each launcher with Qwen3.6. Both batch controls issued five tool calls and sent only the first four to the fixture server. A forced abort preserved the source checkpoint on both launchers. The public deterministic harness suite passed 39 of 39.
 
-All 18 recorded trials used synthetic loopback responses. The records include earlier failures, fixture request names and result summaries. [Run records](qwen36-web-recovery-smoke.jsonl)
+All 18 recorded trials used synthetic loopback responses. The records include earlier failures, fixture request names and result summaries. Runs from the private launcher carry the label `private-launcher`. [Run records](qwen36-web-recovery-smoke.jsonl)
 
 With Qwen3.6 UD-Q2_K_XL loaded in Splash, run each case through the checkout launcher.
 

@@ -21,14 +21,14 @@ function failureOf(event, text, status) {
   const http = status >= 400 ? status : null;
   if (!event.isError) {
     if (http) return `http_${http}`;
-    if (/^(?:Sumber dibuka \S+\s+)?(?:Term not found|Istilah tidak ditemukan|tidak ada hasil|no results\.?$)/i.test(text) || !text.trim()) {
+    if (/^(?:Term not found|No results\.?$)/i.test(text) || !text.trim()) {
       return 'no_content';
     }
     return null;
   }
   const code = text.match(/\b(?:HTTP|status[ =])\s*([45]\d\d)\b/i)?.[1] ?? http;
   if (code) return `http_${code}`;
-  if (/\b(?:ETIMEDOUT|TimeoutError|timed out|timeout|batas waktu)\b/i.test(text)) return 'timeout';
+  if (/\b(?:ETIMEDOUT|TimeoutError|timed out|timeout)\b/i.test(text)) return 'timeout';
   if (/\b(?:ECONNREFUSED|ECONNRESET|ENETUNREACH|ENOTFOUND|EAI_AGAIN|ERR_TUNNEL_CONNECTION_FAILED)\b/i.test(text)) return 'connection_error';
   if (/\b(?:AbortError|aborted|cancelled|canceled)\b/i.test(text)) return 'aborted';
   return 'tool_error';

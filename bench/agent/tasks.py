@@ -113,7 +113,7 @@ for _ in range(200):
 for bad in [{'a':['b'],'b':['a']}, {'a':['a']}, {'x':[],'a':['b'],'b':['c'],'c':['a']}]:
     try: schedule(bad)
     except ValueError: continue
-    raise AssertionError('siklus expected ValueError')
+    raise AssertionError('cycle should raise ValueError')
 try: schedule({'a':['z']}); raise AssertionError('expected KeyError')
 except KeyError: pass
 '''
@@ -214,7 +214,7 @@ def writing(name, maximum, required=(), forbidden=(), lines=None, per_line=None)
     def check(d, t):
         s = rd(d, name).strip()
         if not s: return False, 'empty output'
-        if len(s.split()) > maximum: return False, f'{len(s.split())} kata'
+        if len(s.split()) > maximum: return False, f'{len(s.split())} words'
         for p in required:
             if not re.search(p, s, re.I): return False, 'missing: ' + p
         for p in forbidden:

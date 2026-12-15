@@ -126,7 +126,7 @@ task('agenda', 'instructions', 'Make agenda.csv from notes.txt with header date,
 def check_announcement(d, t):
     s = rd(d, 'announcement.txt').strip()
     if not s: return False, 'missing output'
-    if len(s.split()) > 40: return False, f'{len(s.split())} kata'
+    if len(s.split()) > 40: return False, f'{len(s.split())} words'
     if not s.startswith('Hello'): return False, 'missing Hello greeting'
     if re.search(r'\b(we|our)\b', s, re.I): return False, 'contains a prohibited word'
     if len([p for p in re.split(r'\n\s*\n', s) if p.strip()]) != 2: return False, 'expected two paragraphs'
