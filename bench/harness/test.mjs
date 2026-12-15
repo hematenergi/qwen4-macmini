@@ -332,6 +332,54 @@ test('The macOS sandbox protects settings, extensions, and the harness', (t) => 
   }
 });
 
+test('The macOS sandbox prevents Git metadata edits for checkouts and worktrees', (t) => {
+  const folder = createTestDir(t);
+  const checkout = join(folder, 'repo');
+  const worktree = join(folder, 'linked');
+  const subdirectory = join(checkout, 'src');
+  const conf = join(folder, 'state');
+  mkdirSync(join(conf, 'agent'), { recursive: true });
+  mkdirSync(subdirectory, { recursive: true });
+  const git = (...args) => spawnSync('/usr/bin/git', ['-C', checkout, '-c', 'core.hooksPath=/dev/null', ...args], { encoding: 'utf8' });
+  for (const result of [git('init', '--template='), git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test',
+    'commit', '--allow-empty', '-qm', 'fixture'), git('worktree', 'add', '-qb', 'linked-fixture', worktree)]) {
+    assert.equal(result.status, 0, result.stderr);
+  }
+  mkdirSync(join(checkout, '.git/hooks'));
+  mkdirSync(join(checkout, 'custom hooks'));
+  mkdirSync(join(worktree, 'custom hooks'));
+  assert.equal(git('config', 'core.hooksPath', 'custom hooks').status, 0);
+  const worktreeGit = join(checkout, '.git/worktrees/linked');
+  for (const [workspace, targets] of [
+    [checkout, [join(checkout, '.git/hooks/audit-marker.txt'), join(checkout, '.git/config'),
+      join(checkout, 'custom hooks/audit-marker.txt')]],
+    [subdirectory, [join(checkout, '.git/hooks/audit-marker.txt')]],
+    [worktree, [join(checkout, '.git/hooks/audit-marker.txt'), join(checkout, '.git/config'),
+      join(worktree, '.git'), join(worktreeGit, 'config.worktree'), join(worktree, 'custom hooks/audit-marker.txt')]],
+  ]) {
+    const profile = spawnSync('/bin/zsh', ['-c', 'source "$1"; shift; build_sandbox_profile "$@"', 'test',
+      join(ROOT, 'harness/sandbox.zsh'), workspace, conf, folder, '/usr/bin', folder, join(ROOT, 'harness')],
+    { encoding: 'utf8' });
+    assert.equal(profile.status, 0, profile.stderr);
+    const write = path => spawnSync('/usr/bin/sandbox-exec', ['-p', profile.stdout,
+      '/bin/zsh', '-c', 'print fixture >> "$1"', 'fixture', path], { encoding: 'utf8' });
+    assert.equal(write(join(workspace, 'normal-edit.txt')).status, 0);
+    for (const target of targets) {
+      const result = write(target);
+      assert.notEqual(result.status, 0, target);
+      assert.match(result.stderr, /Operation not permitted/i);
+    }
+  }
+  assert.equal(git('config', 'core.hooksPath', '.').status, 0);
+  const profile = spawnSync('/bin/zsh', ['-c', 'source "$1"; shift; build_sandbox_profile "$@"', 'test',
+    join(ROOT, 'harness/sandbox.zsh'), checkout, conf, folder, '/usr/bin', folder, join(ROOT, 'harness')], { encoding: 'utf8' });
+  assert.equal(profile.status, 0, profile.stderr);
+  const write = name => spawnSync('/usr/bin/sandbox-exec', ['-p', profile.stdout, '/bin/zsh', '-c',
+    'print fixture >> "$1"', 'fixture', join(checkout, name)], { encoding: 'utf8' });
+  assert.equal(write('a-project-file.txt').status, 0);
+  assert.notEqual(write('pre-commit').status, 0);
+});
+
 test('Child processes inherit launcher options and tool exclusions', (t) => {
   const folder = createTestDir(t);
   const instructions = join(folder, 'AGENTS.md');
