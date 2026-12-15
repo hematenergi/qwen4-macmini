@@ -39,6 +39,16 @@ Splash runs the model locally. little-coder adds coding tools to Pi, the agent t
 
 The module guide lists what each check catches and how it is tested. The paired benchmark predates these fixes. [Harness module guide](harness/README.md)
 
+## A bugfix with a checked finish
+
+The harness only reminds the agent to test. A separate opt-in runner issues the verdict instead. It reproduces the bug before the edit, reruns the same check on the final source, and drops the proof if the code changes afterward. [Runner results](results/coding/verified-bugfix.md)
+
+On three small synthetic fixtures with a 65-second attempt cap, Qwen3.6 verified 9 of 9 and IQ2_M verified 6 of 9. All three IQ2_M misses were timeouts. With a 180-second cap both verified 9 of 9, at 29.0 seconds per verified task for Qwen3.6 and 53.3 for IQ2_M. The first result measured speed, not ability. [Longer cap](results/coding/verified-bugfix-extended.md)
+
+On three harder two-file fixtures at 180 seconds, Qwen3.6 verified 0 of 9 and IQ2_M verified 1 of 9. Every miss was a timeout, so the budget decided the result and neither model came out ahead. A 600-second rerun has not run. Splash took 26 seconds to switch from Qwen3.6 to IQ2_M, from one observation. [Harder fixtures](results/coding/verified-bugfix-hard.md)
+
+A replay prototype checks that a test fails again when the fix is removed, runs the changed lines, and matches the reported symptom. It lives in the benchmark runner and has no effect on the interactive agent. [Replay prototype](results/coding/reproduction-replay.md)
+
 ## Where the citations went wrong
 
 IQ2_M matched GPT-6.2 Sol twice when both got the evidence up front. On the open web, the local models got the HTTP answers right and sometimes cited the wrong page. The logs leave it unclear which passages reached the model. [Research baseline](results/research/report.md)
