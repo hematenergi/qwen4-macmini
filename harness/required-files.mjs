@@ -3,8 +3,17 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const FILE_REQUEST = /\b(?:writeNotes(?:kan)?|buat(?:kan)?|notes(?:kan)?|hasilkan|write|create|save)\b(?:\s+(?!and\b)[\w-]+){0,4}?\s+[`'"]?((?:[\w-]+\/)*[\w-]+\.(?:txt|json|csv|md|py|js|ts|html|yaml|yml))\b/gi;
+const NEGATED = /(?:\b(?:not|never|avoid|without|jangan)\b|\b(?:don|doesn|mustn|shouldn|can|won)['’]t)(?:\s+(?:ever|even|actually|also|automatically|directly|manually))*(?:\s+[\w-]+\s+or)?\s+$/i;
 
-export const requestedFiles = (prompt) => [...new Set([...prompt.matchAll(FILE_REQUEST)].map((m) => m[1]))];
+export function requestedFiles(prompt) {
+  const requested = new Set();
+  const forbidden = new Set();
+  for (const match of prompt.matchAll(FILE_REQUEST)) {
+    const files = NEGATED.test(prompt.slice(0, match.index)) ? forbidden : requested;
+    files.add(match[1]);
+  }
+  return [...requested].filter(name => !forbidden.has(name));
+}
 
 const existsInProject = (cwd, name) =>
   existsSync(join(cwd, name)) ||
