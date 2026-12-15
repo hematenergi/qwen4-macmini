@@ -1,20 +1,28 @@
 # Replaying a frozen reproduction against the original source
 
-This synthetic prototype checks whether a patch changes the outcome of an agent-style reproduction. Its `Verified` verdict applies to that check and source revision. The check author still has to connect the assertion to the reported symptom.
+This synthetic prototype verifies three signals about a check and a source revision.
 
-The [runner](../../bench/agent/repro_replay.py) captures the original source and the check before edits. A baseline must fail with an assertion raised by the check. The runner tests the final source and then runs the frozen check twice on fresh copies of the original source. Both replays must reproduce the assertion signature. That signature covers the exception type, function, line and message within the frozen check. The runner compares the current source and check with the evaluated versions before issuing its verdict. The trials use local Python with network access and file writes denied inside the check process. Reports contain outcomes, fingerprints and elapsed time.
+1. **Symptom.** Supply the expected symptom from the task report before editing. The check must raise an assertion containing that exact text on the initial source. The runner matches the assertion message and reports only whether it matched.
+2. **Execution.** The same check must pass on final source and execute at least one changed line in the traced Python process. The line diff uses significant tokens and nesting depth, ignoring comments, docstrings and empty lines.
+3. **Replay.** The frozen check must reproduce the original assertion twice on fresh copies of the original source. The signature covers the exception type, function, line and message. The runner checks the current source and check again before issuing its verdict.
+
+The [runner](../../bench/agent/repro_replay.py) uses temporary copies and runs local Python with file writes and networking denied inside the check process. Reports contain outcomes, digests, changed and executed line counts or locations, and elapsed time. The assertion contents and test output are omitted.
 
 | Synthetic control | Observed result |
 | --- | --- |
-| A behavior check fails, passes after a fix that adds a source file, and fails with the original signature in the replay | Verified |
-| The initial check already passes | Not verified |
-| The check is changed after its baseline | Not verified |
-| The old version cannot import an API that the new check requires | Not verified |
-| The replay fails with a different assertion or an import error | Not verified |
-| The two replay outcomes diverge | Not verified |
+| A behavior check fails, passes after a fix that adds a source file, and fails with the original signature in replay | Verified |
+| The initial check already passes, the assertion lacks the required symptom, or the check changes after its baseline | Not verified |
+| The old version cannot import a required API, replay fails with a different assertion or import error, or replay results diverge | Not verified |
+| The check reads the changed source as text, or runs only unchanged lines in the changed file | Not verified |
+| The patch only deletes a line or changes comments, a docstring and whitespace | Not verified |
+| Only a subprocess executes the changed line, or the fixture includes a non-Python file | Not verified |
 | Source changes after a passing final check | Not verified |
-| A check tests source spelling while user-visible behavior is still wrong | Verified for that check |
+| A check executes a changed version constant and repeats the expected symptom while the original behavior remains wrong | Verified for that check |
 
-The last control is a deliberate limit. A check can depend on the patch and still miss the bug. Two replays also detect only the instability they observe. A real repository would need deliberate separation of source and test inputs, a stable test environment and a way to handle changes made outside the agent. This prototype uses flat Python fixture folders and a separate assertion check. It is an opt-in experiment.
+The [regression suite](../../bench/agent/test_repro_replay.py) passed 19 of 19 tests. Before tracing was added, the source-spelling check incorrectly received `Verified` even with the symptom requirement active. It now receives `Not verified` with reason `changed_line_not_observed`.
 
-The [regression suite](../../bench/agent/test_repro_replay.py) passed 10 of 10 tests. It runs the behavioral and import controls as local subprocesses and injects replay disagreements to test the verdict deterministically.
+Execution and replay establish that an observed path and check depend on the patch. The symptom marker is still evidence supplied by the check. The counterexample exercises a changed line and reproduces the expected failure text without checking the reported behavior. Two replays detect only the instability they observe.
+
+For a deletion-only fix, this gate reports `Not verified` with `no_executable_change` when the final source offers no changed line to trace. Config and data changes need an adapter that observes their effect. The tracer observes one Python thread. Coverage in another thread, a subprocess or another language needs a separate adapter. When an adapter cannot supply evidence, the verdict remains `Not verified` and the reason identifies the gap.
+
+For a private launcher trial, keep the gate off by default. An opt-in extension can call a fixed Python entry point through the existing process helper, using bounded JSON on standard input, a fixed working directory and a timeout. The process helper needs an opt-in input pipe for that request. The JavaScript extension should retain the trusted pre-edit symptom and bind the response to the final workspace fingerprint. This synthetic prototype exposes a Python API for the two phases.
